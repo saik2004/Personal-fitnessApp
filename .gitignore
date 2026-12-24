@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+
+# Environment variables (NEVER push secrets)
+.env
+.env.local
+.env.*.local
+
+# Production builds & Vite cache
+dist/
+dist-ssr/
+.vite/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+*.log
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Temporary uploads (if Multer uses local temp storage)
+uploads/
