@@ -172,3 +172,5 @@ export const useTimerStore = create((set, get) => ({
     }
   },
 }));
+
+export default useTimerStore

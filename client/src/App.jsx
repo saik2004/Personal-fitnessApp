@@ -3,9 +3,11 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import SplashLoader from './components/SplashLoader';
 import BottomNav from './components/BottomNav';
 import VideoPopup from './components/VideoPopup';
+import RestTimer from './components/RestTimer';
 import Home from './pages/Home';
 import ExerciseLibrary from './pages/ExerciseLibrary';
 import SplitTemplates from './pages/SplitTemplates';
+import ActiveWorkout from './pages/ActiveWorkout';
 
 function ComingSoon({ title, phase }) {
   return (
@@ -42,14 +44,9 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/exercises" element={<ExerciseLibrary />} />
           <Route path="/splits" element={<SplitTemplates />} />
-          <Route
-            path="/workout/today"
-            element={<ComingSoon title="Active Workout" phase="Phase 4" />}
-          />
-          <Route
-            path="/workout/:dayId"
-            element={<ComingSoon title="Active Workout" phase="Phase 4" />}
-          />
+          <Route path="/workout" element={<Navigate to="/workout/today" replace />} />
+          <Route path="/workout/today" element={<ActiveWorkout />} />
+          <Route path="/workout/:dayId" element={<ActiveWorkout />} />
           <Route
             path="/weight"
             element={<ComingSoon title="Weight Log" phase="Phase 5" />}
@@ -67,6 +64,7 @@ export default function App() {
 
         <BottomNav />
         <VideoPopup />
+        <RestTimer />
       </div>
     </BrowserRouter>
   );

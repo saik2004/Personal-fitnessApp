@@ -1,19 +1,18 @@
-import axios from 'axios';
-
+import axios from "axios";
 const API_BASE_URL =
-  import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+  import.meta.env.VITE_API_URL || `http://${window.location.hostname}:3000/api`;
 
 const api = axios.create({
   baseURL: API_BASE_URL,
   timeout: 15000,
   headers: {
-    'Content-Type': 'application/json',
+    "Content-Type": "application/json",
   },
 });
 
 api.interceptors.request.use(
   (config) => config,
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 );
 
 api.interceptors.response.use(
@@ -24,9 +23,9 @@ api.interceptors.response.use(
     const message =
       data?.message ||
       data?.error ||
-      (error.code === 'ECONNABORTED'
-        ? 'Request timed out. Please try again.'
-        : error.message || 'Network error occurred.');
+      (error.code === "ECONNABORTED"
+        ? "Request timed out. Please try again."
+        : error.message || "Network error occurred.");
 
     const normalizedError = new Error(message);
     normalizedError.status = status;
@@ -34,7 +33,7 @@ api.interceptors.response.use(
     normalizedError.isNetworkError = !error.response;
 
     return Promise.reject(normalizedError);
-  }
+  },
 );
 
 export default api;

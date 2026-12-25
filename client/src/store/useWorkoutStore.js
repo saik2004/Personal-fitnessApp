@@ -224,3 +224,5 @@ export const useWorkoutStore = create(
     }
   )
 );
+
+export default useWorkoutStore
