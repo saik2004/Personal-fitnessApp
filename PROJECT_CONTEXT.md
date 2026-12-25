@@ -1,6 +1,7 @@
 # Project Context — Personal Fitness PWA
 
 ## 1. Coding & Output Rules
+
 - **Monorepo Structure:** `/server` (Node.js + Express + MongoDB) and `/client` (React + Vite).
 - **Module System:**
   - `/server`: JavaScript with **CommonJS (`require` / `module.exports`)**.
@@ -14,6 +15,7 @@
 ---
 
 ## 2. Tech Stack & Installed Packages
+
 - **Frontend (`/client`):** React, Vite, `react-router-dom`, `zustand`, `axios`, `lucide-react`, `vite-plugin-pwa`, Tailwind CSS.
 - **Backend (`/server`):** Node.js, `express`, `mongoose`, `dotenv`, `cors`, `multer`, `cloudinary`, `nodemon` (dev).
   - Form videos are uploaded to Cloudinary (auto-compressed); only lightweight `videoUrl` strings are stored in MongoDB.
@@ -21,6 +23,7 @@
 ---
 
 ## 3. Design System & UI Conventions
+
 - **Theme:** Mobile-first dark mode.
   - Background: `#121212` (matte charcoal)
   - Elevated Surface / Cards: `#1E1E1E`
@@ -45,6 +48,7 @@
 ---
 
 ## 4. Global State Architecture (Zustand)
+
 - **`useAppStore`:** Active split, today's workout completion status (drives Home Hero Card post-workout state), cached Exercise Library list, and global Video Player Popup state (`isOpen`, `videoType`, `videoUrl`).
 - **`useWorkoutStore`:** Active workout session draft persisted to `localStorage` with a **20-hour expiration window**. Stores current exercises, sets, ticks, swaps, notes, and `startedAt` timestamp. Auto-clears on Finish Workout or after 20 hours.
 - **`useTimerStore`:** Global Rest Timer powered by an `endTime` timestamp (stays accurate when phone is locked/backgrounded). Tracks `isRunning`, `isExpanded` (full-page vs tiny floating pill), `durationSeconds`, `remainingSeconds`, `endTime`, and plays a swappable end chime from `/public/sounds/chime.mp3` at `00:00`.
@@ -52,6 +56,7 @@
 ---
 
 ## 5. MongoDB Collections
+
 1. **`exercises`**: `userId`, `name`, `muscleGroup`, `videoType` (`cloudinary` | `youtube` | `none`), `videoUrl`, `defaultRestSeconds` (nullable number).
 2. **`splits`**: `userId`, `name`, `isActive` (boolean), `days`: `[{ dayOfWeek: 'Mon'..'Sun', label, isRest, exercises: [{ exerciseId, name, muscleGroup }] }]`.
 3. **`workoutLogs`**: `userId`, `date` (`YYYY-MM-DD`), `splitId`, `splitDayLabel`, `completedAt`, `exercises`: `[{ exerciseId, name, muscleGroup, wasSwapped, swappedFromName, sets: [{ reps, weight, done }], note }]`.
@@ -62,6 +67,7 @@
 ---
 
 ## 6. Locked Screen Specifications
+
 - **Home (`/`):** Top nav (app name, profile icon, optional theme toggle). Dynamic Hero Card (Pre-workout: greeting + today's split day; Rest Day: rest view + link to pick any day; Post-workout: motivational message + tomorrow's scheduled split day). 5-box Quick-Action Grid (Split Templates, Workout, Weight Log, Cardio, Exercise Library).
 - **Exercise Library (`/exercises`):** Search, muscle filter chips, `+ Add` modal (Cloudinary upload or YouTube link), `<MuscleBadge />` rows + play badge. Global Dark Video Popup (thin top red progress bar, tap play/pause, skip back/fwd, 9:16 & 16:9 expand/shrink, bottom Back button, no notes).
 - **Split Templates (`/splits`):** Multiple splits (1 active at a time). Fixed Mon–Sun schedule (Sunday = Rest by default), drag-and-drop days to reorder. Smart exercise input (manual text or auto-suggest dropdown from Exercise Library). Rep ranges/sets optional.
@@ -73,7 +79,13 @@
 
 ---
 
-## 7. Progress & Handoff Log
-- **Current Status:** Phase 0 (Base Setup) complete. `/server` (Node + Express, CommonJS `require`, running on Port `3000` with `/api/health` verified) and `/client` (Vite + React + Tailwind CSS + Zustand + React Router + Axios + Lucide, running on Port `5173`) are initialized and verified.
-- **Completed Phases:** Phase 0 (Base Setup).
-- **Next Phase:** **Phase 1 — Backend Pillar** (MongoDB connection, 6 Mongoose schemas, Cloudinary video upload utility, and full REST API routes inside `/server`).
+## 7. Handoff Log
+
+- **Current Status:** Phase 3B (Home Dashboard) complete and verified inside `/client/src`.
+  - **Home Dashboard (`/`):** Implemented `pages/Home.jsx`, `components/home/TopNavBar.jsx`, `components/home/HeroCard.jsx`, `components/home/PickDayDrawer.jsx`, and `components/home/QuickActionGrid.jsx`.
+  - **Hydration & Sync:** Fetches active split (`GET /api/splits`) and today's local-date workout status (`GET /api/workouts?date=YYYY-MM-DD`) on mount with `<AppLoader />`, syncing `useAppStore` and checking `useWorkoutStore` for non-expired (20-hour) active drafts.
+  - **Dynamic Hero Card:** Handles all 4 states — No Active Split CTA, Pre-Workout (time-of-day greeting, `<MuscleBadge />` preview, Start/Resume Workout CTA), Rest Day (with `PickDayDrawer` bottom sheet to launch `/workout/:dayId`), and Post-Workout (completion card + tomorrow's scheduled split day look-ahead).
+  - **Quick-Action Grid, Shell & Fixes:** Added 5-box dark-mode grid (`Split Templates`, `Workout`, `Weight Log`, `Cardio`, `Exercise Library`), wired `/` in `src/App.jsx`, and used the named `getMuscleColor` export from `src/config/muscleColors.js` in `PickDayDrawer.jsx` without modifying `muscleColors.js`.
+- **Completed Phases:** Phase 0 (Base Setup), Phase 1 (Backend Pillar), Phase 2 (Frontend Shell, Design System & Global Stores), Phase 3A (Exercise Library & Split Templates), Phase 3B (Home Dashboard).
+- **Next Phase:** **Phase 4 — Active Workout (`/workout/today`, `/workout/:dayId`) & Global Rest Timer** (swipeable single-exercise cards, set logging, previous session numbers, mid-workout swap/add exercise, 20-hour `localStorage` draft persistence, Finish Workout recap & save, and background-safe floating/full-page Rest Timer with swappable chime).
+```[cite: 1]
