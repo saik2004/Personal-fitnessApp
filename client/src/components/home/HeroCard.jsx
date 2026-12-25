@@ -20,38 +20,67 @@ function getTimeGreeting() {
   return 'Good evening';
 }
 
+function formatSessionNames(workouts) {
+  const names = workouts.map((w) => w.splitDayLabel || 'Workout');
+  if (names.length === 0) return '';
+  if (names.length === 1) return names[0];
+  if (names.length === 2) return `${names[0]} & ${names[1]}`;
+  return `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}`;
+}
+
 export default function HeroCard({
   activeSplit,
   todayDay,
   tomorrowDay,
-  todayWorkout,
-  todayCompleted,
-  hasActiveDraft,
-  draftInfo,
+  todayWorkouts = [],
+  isTodayScheduledCompleted = false,
+  hasActiveDraft = false,
+  draftInfo = null,
   onOpenPickDay,
 }) {
   const navigate = useNavigate();
   const greeting = getTimeGreeting();
+  const completedCount = todayWorkouts.length;
 
-  // STATE 1: No Active Split
+  // STATE 1: No Active Split (deleted or none activated)
   if (!activeSplit) {
     return (
-      <section className="rounded-2xl bg-[#1E1E1E] border border-[#2A2A2A] p-5 relative overflow-hidden">
-        <div className="flex items-center gap-2 text-xs font-medium text-[#007BFF] uppercase tracking-wider mb-2">
-          <Layers className="w-3.5 h-3.5" />
-          Setup Required
+      <section className="rounded-2xl bg-[#1E1E1E] border border-[#2A2A2A] p-5 relative overflow-hidden space-y-4">
+        <div>
+          <div className="flex items-center gap-2 text-xs font-medium text-[#007BFF] uppercase tracking-wider mb-2">
+            <Layers className="w-3.5 h-3.5" />
+            Setup Required
+          </div>
+          <h1 className="text-white text-xl font-bold tracking-tight">
+            {greeting} — Set Your Weekly Split
+          </h1>
+          <p className="text-sm text-[#9CA3AF] mt-1.5 leading-relaxed">
+            Create or activate a split template so your daily workouts appear here automatically.
+          </p>
         </div>
-        <h1 className="text-white text-xl font-bold tracking-tight">
-          {greeting} — Set Your Weekly Split
-        </h1>
-        <p className="text-sm text-[#9CA3AF] mt-1.5 leading-relaxed">
-          Create or activate a split template so your daily workouts appear here automatically.
-        </p>
+
+        {completedCount > 0 && (
+          <div className="rounded-xl bg-[#121212] border border-[#2A2A2A] px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <span className="text-xs text-[#10B981] font-medium inline-flex items-center gap-1.5 truncate">
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              {completedCount === 1
+                ? `Logged today: ${formatSessionNames(todayWorkouts)}`
+                : `${completedCount} sessions logged today`}
+            </span>
+            <button
+              type="button"
+              onClick={() => navigate('/history')}
+              className="text-xs text-[#007BFF] font-medium shrink-0 hover:underline"
+            >
+              History
+            </button>
+          </div>
+        )}
 
         <button
           type="button"
           onClick={() => navigate('/splits')}
-          className="mt-5 w-full py-3 px-4 rounded-xl bg-[#007BFF] hover:bg-[#0069D9] active:scale-[0.99] text-white font-semibold text-sm flex items-center justify-center gap-2 transition"
+          className="w-full py-3 px-4 rounded-xl bg-[#007BFF] hover:bg-[#0069D9] active:scale-[0.99] text-white font-semibold text-sm flex items-center justify-center gap-2 transition"
         >
           <span>Create or Activate Split</span>
           <ArrowRight className="w-4 h-4" />
@@ -60,35 +89,67 @@ export default function HeroCard({
     );
   }
 
-  // STATE 4: Post-Workout (Completed Today)
-  if (todayCompleted) {
-    const completedLabel =
-      todayWorkout?.splitDayLabel || todayDay?.label || 'Today’s Session';
-    const completedExerciseCount = Array.isArray(todayWorkout?.exercises)
-      ? todayWorkout.exercises.length
-      : null;
+  // STATE 2: Post-Workout (only when no active draft AND today's scheduled day is done)
+  if (!hasActiveDraft && isTodayScheduledCompleted && completedCount > 0) {
+    const totalExercisesLogged = todayWorkouts.reduce(
+      (sum, log) => sum + (Array.isArray(log.exercises) ? log.exercises.length : 0),
+      0
+    );
+    const sessionNamesText = formatSessionNames(todayWorkouts);
+    const isMultiSession = completedCount > 1;
 
     return (
       <section className="rounded-2xl bg-[#1E1E1E] border border-[#2A2A2A] p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#10B981]/15 text-[#10B981] text-xs font-semibold mb-2.5">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              Workout Complete
+              {isMultiSession
+                ? `${completedCount} Sessions Complete`
+                : 'Workout Complete'}
             </div>
             <h1 className="text-white text-xl font-bold tracking-tight">
-              Strong work today.
+              {isMultiSession
+                ? `You finished ${completedCount} sessions today.`
+                : 'Strong work today.'}
             </h1>
-            <p className="text-sm text-[#9CA3AF] mt-1">
-              You crushed <span className="text-white font-medium">{completedLabel}</span>
-              {completedExerciseCount ? ` (${completedExerciseCount} exercises logged)` : ''}.
-              Recover well and stay hydrated.
+            <p className="text-sm text-[#9CA3AF] mt-1 leading-relaxed">
+              {isMultiSession ? (
+                <>
+                  Completed <span className="text-white font-medium">{sessionNamesText}</span>
+                  {totalExercisesLogged > 0 ? ` (${totalExercisesLogged} exercises total)` : ''}.
+                </>
+              ) : (
+                <>
+                  You crushed <span className="text-white font-medium">{sessionNamesText}</span>
+                  {totalExercisesLogged > 0 ? ` (${totalExercisesLogged} exercises logged)` : ''}.
+                  {' '}Recover well and stay hydrated.
+                </>
+              )}
             </p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-[#10B981]/15 border border-[#10B981]/30 flex items-center justify-center shrink-0">
             <Sparkles className="w-5 h-5 text-[#10B981]" />
           </div>
         </div>
+
+        {/* Multi-session breakdown pills */}
+        {isMultiSession && (
+          <div className="flex flex-wrap gap-1.5">
+            {todayWorkouts.map((log, idx) => (
+              <span
+                key={log._id || idx}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#121212] border border-[#2A2A2A] text-xs text-white"
+              >
+                <CheckCircle2 className="w-3 h-3 text-[#10B981]" />
+                <span>{log.splitDayLabel || 'Workout'}</span>
+                {Array.isArray(log.exercises) && (
+                  <span className="text-[#9CA3AF]">• {log.exercises.length} ex</span>
+                )}
+              </span>
+            ))}
+          </div>
+        )}
 
         {/* Tomorrow Look-Ahead */}
         {tomorrowDay && (
@@ -134,7 +195,7 @@ export default function HeroCard({
     );
   }
 
-  // STATE 3: Rest Day (unless user already has an active draft in progress)
+  // STATE 3: Rest Day (no active draft and no sessions logged today)
   if (todayDay?.isRest && !hasActiveDraft) {
     return (
       <section className="rounded-2xl bg-[#1E1E1E] border border-[#2A2A2A] p-5 space-y-4">
@@ -178,19 +239,37 @@ export default function HeroCard({
     );
   }
 
-  // STATE 2: Pre-Workout (or Resume Active Draft)
+  // STATE 4: Pre-Workout (includes moved/new split day after an earlier session, or active draft)
   const scheduledExercises = Array.isArray(todayDay?.exercises) ? todayDay.exercises : [];
   const previewExercises = scheduledExercises.slice(0, 3);
   const remainingCount = Math.max(0, scheduledExercises.length - previewExercises.length);
   const primaryLabel = hasActiveDraft
     ? draftInfo?.label || todayDay?.label || 'Active Session'
     : todayDay?.label || `${todayDay?.dayOfWeek || 'Today'} Workout`;
-  const resumeTarget = hasActiveDraft && draftInfo?.dayId
-    ? `/workout/${encodeURIComponent(draftInfo.dayId)}`
-    : '/workout/today';
+  const resumeTarget =
+    hasActiveDraft && draftInfo?.dayId
+      ? `/workout/${encodeURIComponent(draftInfo.dayId)}`
+      : '/workout/today';
 
   return (
     <section className="rounded-2xl bg-[#1E1E1E] border border-[#2A2A2A] p-5 space-y-4">
+      {/* Subtle banner if user already finished another session today & moved a new split day to today */}
+      {completedCount > 0 && (
+        <div className="rounded-xl bg-[#10B981]/10 border border-[#10B981]/25 px-3 py-2 flex items-center justify-between gap-2">
+          <span className="text-xs text-[#10B981] font-medium inline-flex items-center gap-1.5 truncate">
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+            Already completed today: {formatSessionNames(todayWorkouts)}
+          </span>
+          <button
+            type="button"
+            onClick={() => navigate('/history')}
+            className="text-[11px] font-semibold text-white/80 hover:text-white shrink-0"
+          >
+            View
+          </button>
+        </div>
+      )}
+
       {/* Top Meta Row */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">

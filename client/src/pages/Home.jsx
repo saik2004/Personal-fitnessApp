@@ -28,15 +28,42 @@ function getFormattedTodayLabel() {
   });
 }
 
+function normalizeLabel(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase();
+}
+
+function doesWorkoutMatchSplitDay(workout, splitDay, activeSplitId) {
+  if (!workout || !splitDay) return false;
+
+  // If both have splitId, ensure they belong to the same split
+  if (workout.splitId && activeSplitId && String(workout.splitId) !== String(activeSplitId)) {
+    return false;
+  }
+
+  // Match by dayId if present on the log
+  if (workout.splitDayId && splitDay._id && String(workout.splitDayId) === String(splitDay._id)) {
+    return true;
+  }
+
+  // Match by normalized label
+  const loggedLabel = normalizeLabel(workout.splitDayLabel);
+  const scheduledLabel = normalizeLabel(splitDay.label || `${splitDay.dayOfWeek} Workout`);
+
+  if (loggedLabel && scheduledLabel && loggedLabel === scheduledLabel) {
+    return true;
+  }
+
+  return false;
+}
+
 export default function Home() {
   const navigate = useNavigate();
 
-  // Global app store (defensive bindings for Phase 2 store shape)
+  // Global app store bindings
   const storeActiveSplit = useAppStore((s) => s.activeSplit);
   const setStoreActiveSplit = useAppStore((s) => s.setActiveSplit);
-  const storeTodayCompleted = useAppStore(
-    (s) => s.todayWorkoutCompleted ?? s.isTodayWorkoutCompleted ?? Boolean(s.todayWorkout)
-  );
   const setStoreTodayCompleted = useAppStore(
     (s) => s.setTodayWorkoutCompleted || s.setIsTodayWorkoutCompleted
   );
@@ -46,8 +73,7 @@ export default function Home() {
   const workoutStore = useWorkoutStore();
 
   const [activeSplit, setActiveSplit] = useState(storeActiveSplit || null);
-  const [todayWorkout, setTodayWorkout] = useState(null);
-  const [todayCompleted, setTodayCompleted] = useState(Boolean(storeTodayCompleted));
+  const [todayWorkouts, setTodayWorkouts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [pickDayOpen, setPickDayOpen] = useState(false);
@@ -93,58 +119,85 @@ export default function Home() {
     }
   }, [workoutStore]);
 
-  const hydrateHomeData = useCallback(async () => {
-    setLoading(true);
-    setError('');
+  const hydrateHomeData = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!silent) setLoading(true);
+      setError('');
 
-    const todayStr = getLocalDateString();
+      const todayStr = getLocalDateString();
 
-    try {
-      const [splitsRes, workoutsRes] = await Promise.all([
-        api.get('/splits'),
-        api.get('/workouts', { params: { date: todayStr } }),
-      ]);
+      try {
+        const [splitsRes, workoutsRes] = await Promise.all([
+          api.get('/splits'),
+          api.get('/workouts', { params: { date: todayStr } }),
+        ]);
 
-      // Normalize splits list
-      const rawSplits = splitsRes?.data?.data ?? splitsRes?.data ?? [];
-      const splitsList = Array.isArray(rawSplits) ? rawSplits : [];
-      const foundActive = splitsList.find((sp) => sp.isActive) || null;
+        // Normalize splits list and find active split
+        const rawSplits = splitsRes?.data?.data ?? splitsRes?.data ?? [];
+        const splitsList = Array.isArray(rawSplits) ? rawSplits : [];
+        const foundActive = splitsList.find((sp) => sp.isActive) || null;
 
-      setActiveSplit(foundActive);
-      if (typeof setStoreActiveSplit === 'function') {
-        setStoreActiveSplit(foundActive);
+        setActiveSplit(foundActive);
+        if (typeof setStoreActiveSplit === 'function') {
+          setStoreActiveSplit(foundActive);
+        }
+
+        // Normalize ALL workouts logged today (supports 0, 1, 2+ sessions)
+        const rawWorkouts = workoutsRes?.data?.data ?? workoutsRes?.data ?? [];
+        const workoutsList = Array.isArray(rawWorkouts)
+          ? rawWorkouts
+          : rawWorkouts && typeof rawWorkouts === 'object' && rawWorkouts._id
+          ? [rawWorkouts]
+          : [];
+
+        // Keep chronological order (oldest first) for clean display
+        const sortedWorkouts = [...workoutsList].sort((a, b) => {
+          const timeA = new Date(a.completedAt || a.createdAt || 0).getTime();
+          const timeB = new Date(b.completedAt || b.createdAt || 0).getTime();
+          return timeA - timeB;
+        });
+
+        setTodayWorkouts(sortedWorkouts);
+
+        const hasAnyCompleted = sortedWorkouts.length > 0;
+        if (typeof setStoreTodayCompleted === 'function') {
+          setStoreTodayCompleted(hasAnyCompleted);
+        }
+        if (typeof setStoreTodayWorkout === 'function') {
+          setStoreTodayWorkout(sortedWorkouts[sortedWorkouts.length - 1] || null);
+        }
+      } catch (err) {
+        console.error('Failed to hydrate Home Dashboard:', err);
+        if (!silent) {
+          setError('Could not load your dashboard. Check if the server is running.');
+        }
+      } finally {
+        if (!silent) setLoading(false);
       }
+    },
+    [setStoreActiveSplit, setStoreTodayCompleted, setStoreTodayWorkout]
+  );
 
-      // Normalize today's workouts response
-      const rawWorkouts = workoutsRes?.data?.data ?? workoutsRes?.data ?? [];
-      const workoutsList = Array.isArray(rawWorkouts)
-        ? rawWorkouts
-        : rawWorkouts && typeof rawWorkouts === 'object' && rawWorkouts._id
-        ? [rawWorkouts]
-        : [];
-
-      const completedLog = workoutsList[0] || null;
-      const isDone = Boolean(completedLog);
-
-      setTodayWorkout(completedLog);
-      setTodayCompleted(isDone);
-
-      if (typeof setStoreTodayCompleted === 'function') {
-        setStoreTodayCompleted(isDone);
-      }
-      if (typeof setStoreTodayWorkout === 'function') {
-        setStoreTodayWorkout(completedLog);
-      }
-    } catch (err) {
-      console.error('Failed to hydrate Home Dashboard:', err);
-      setError('Could not load your dashboard. Check if the server is running.');
-    } finally {
-      setLoading(false);
-    }
-  }, [setStoreActiveSplit, setStoreTodayCompleted, setStoreTodayWorkout]);
-
+  // Hydrate on mount
   useEffect(() => {
     hydrateHomeData();
+  }, [hydrateHomeData]);
+
+  // Keep in sync if the user switches back to the tab/app after editing splits or logs
+  useEffect(() => {
+    const handleFocus = () => hydrateHomeData({ silent: true });
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        hydrateHomeData({ silent: true });
+      }
+    };
+
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, [hydrateHomeData]);
 
   // Match today & tomorrow in activeSplit.days
@@ -167,6 +220,19 @@ export default function Home() {
     };
   }, [activeSplit]);
 
+  // Check if TODAY's currently scheduled split day has already been logged today
+  const isTodayScheduledCompleted = useMemo(() => {
+    if (todayWorkouts.length === 0) return false;
+    if (!todayDay || todayDay.isRest) {
+      // On a Rest Day, any completed session counts as completed for today
+      return true;
+    }
+
+    return todayWorkouts.some((log) =>
+      doesWorkoutMatchSplitDay(log, todayDay, activeSplit?._id)
+    );
+  }, [todayWorkouts, todayDay, activeSplit]);
+
   const handleSelectDay = (day) => {
     setPickDayOpen(false);
     const dayParam = day._id || day.dayOfWeek;
@@ -177,7 +243,7 @@ export default function Home() {
     <div className="min-h-screen bg-[#121212] text-white pb-28">
       <TopNavBar
         activeSplitName={activeSplit?.name}
-        todayCompleted={todayCompleted}
+        todayCompleted={todayWorkouts.length > 0}
       />
 
       <main className="max-w-lg mx-auto px-4 pt-5 space-y-6">
@@ -200,7 +266,7 @@ export default function Home() {
             <p className="text-sm text-[#9CA3AF]">{error}</p>
             <button
               type="button"
-              onClick={hydrateHomeData}
+              onClick={() => hydrateHomeData()}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#007BFF] hover:bg-[#0069D9] text-white text-sm font-semibold transition"
             >
               <RefreshCw className="w-4 h-4" />
@@ -213,8 +279,8 @@ export default function Home() {
               activeSplit={activeSplit}
               todayDay={todayDay}
               tomorrowDay={tomorrowDay}
-              todayWorkout={todayWorkout}
-              todayCompleted={todayCompleted}
+              todayWorkouts={todayWorkouts}
+              isTodayScheduledCompleted={isTodayScheduledCompleted}
               hasActiveDraft={hasActiveDraft}
               draftInfo={draftInfo}
               onOpenPickDay={() => setPickDayOpen(true)}

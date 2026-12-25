@@ -8,6 +8,7 @@ import Home from './pages/Home';
 import ExerciseLibrary from './pages/ExerciseLibrary';
 import SplitTemplates from './pages/SplitTemplates';
 import ActiveWorkout from './pages/ActiveWorkout';
+import History from './pages/History';
 
 function ComingSoon({ title, phase }) {
   return (
@@ -49,16 +50,13 @@ export default function App() {
           <Route path="/workout/:dayId" element={<ActiveWorkout />} />
           <Route
             path="/weight"
-            element={<ComingSoon title="Weight Log" phase="Phase 5" />}
+            element={<ComingSoon title="Weight Log" phase="Phase 6" />}
           />
           <Route
             path="/cardio"
-            element={<ComingSoon title="Cardio Log" phase="Phase 5" />}
+            element={<ComingSoon title="Cardio Log" phase="Phase 6" />}
           />
-          <Route
-            path="/history"
-            element={<ComingSoon title="Workouts History" phase="Phase 6" />}
-          />
+          <Route path="/history" element={<History />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
 
