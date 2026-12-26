@@ -9,6 +9,7 @@ const splitRoutes = require('./routes/splitRoutes');
 const workoutRoutes = require('./routes/workoutRoutes');
 const weightRoutes = require('./routes/weightRoutes');
 const cardioRoutes = require('./routes/cardioRoutes');
+const journeyRoutes = require('./routes/journeyRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -32,6 +33,7 @@ app.use('/api/splits', splitRoutes);
 app.use('/api/workouts', workoutRoutes);
 app.use('/api/weight', weightRoutes);
 app.use('/api/cardio', cardioRoutes);
+app.use('/api/journey', journeyRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

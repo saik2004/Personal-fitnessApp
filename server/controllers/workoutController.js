@@ -10,9 +10,33 @@ const formatDateYYYYMMDD = (dateObj) => {
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+const sanitizeMesocycleSnapshot = (snapshot) => {
+  if (!snapshot || typeof snapshot !== 'object') return null;
+  const phaseType =
+    snapshot.phaseType === 'accumulation' || snapshot.phaseType === 'deload'
+      ? snapshot.phaseType
+      : null;
+
+  return {
+    cycleNumber: snapshot.cycleNumber !== undefined ? Number(snapshot.cycleNumber) || null : null,
+    mesocycleName:
+      typeof snapshot.mesocycleName === 'string' && snapshot.mesocycleName.trim()
+        ? snapshot.mesocycleName.trim()
+        : null,
+    weekNumber: snapshot.weekNumber !== undefined ? Number(snapshot.weekNumber) || null : null,
+    phaseType,
+    targetRir:
+      snapshot.targetRir !== undefined && snapshot.targetRir !== null && snapshot.targetRir !== ''
+        ? Number(snapshot.targetRir)
+        : null,
+    label:
+      typeof snapshot.label === 'string' && snapshot.label.trim() ? snapshot.label.trim() : null,
+  };
+};
+
 const createWorkoutLog = async (req, res, next) => {
   try {
-    const { date, splitId, splitDayLabel, completedAt, exercises } = req.body;
+    const { date, splitId, splitDayLabel, completedAt, exercises, mesocycleSnapshot } = req.body;
 
     const workoutLog = await WorkoutLog.create({
       userId: null,
@@ -21,6 +45,7 @@ const createWorkoutLog = async (req, res, next) => {
       splitDayLabel,
       completedAt: completedAt || new Date(),
       exercises: Array.isArray(exercises) ? exercises : [],
+      mesocycleSnapshot: sanitizeMesocycleSnapshot(mesocycleSnapshot),
     });
 
     res.status(201).json({ success: true, data: workoutLog });
@@ -122,6 +147,7 @@ const getLastExerciseSession = async (req, res, next) => {
         date: latestWorkout.date,
         splitDayLabel: latestWorkout.splitDayLabel,
         completedAt: latestWorkout.completedAt,
+        mesocycleSnapshot: latestWorkout.mesocycleSnapshot || null,
         exercise: matchedExercise,
       },
     });
@@ -132,7 +158,7 @@ const getLastExerciseSession = async (req, res, next) => {
 
 const updateWorkoutLog = async (req, res, next) => {
   try {
-    const { date, splitId, splitDayLabel, completedAt, exercises } = req.body;
+    const { date, splitId, splitDayLabel, completedAt, exercises, mesocycleSnapshot } = req.body;
     const workout = await WorkoutLog.findById(req.params.id);
 
     if (!workout) {
@@ -146,6 +172,9 @@ const updateWorkoutLog = async (req, res, next) => {
     if (splitDayLabel !== undefined) workout.splitDayLabel = splitDayLabel;
     if (completedAt !== undefined) workout.completedAt = completedAt;
     if (exercises !== undefined) workout.exercises = exercises;
+    if (mesocycleSnapshot !== undefined) {
+      workout.mesocycleSnapshot = sanitizeMesocycleSnapshot(mesocycleSnapshot);
+    }
 
     await workout.save();
     res.json({ success: true, data: workout });

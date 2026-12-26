@@ -61,6 +61,39 @@ const workoutExerciseSchema = new mongoose.Schema(
   { _id: true }
 );
 
+const mesocycleSnapshotSchema = new mongoose.Schema(
+  {
+    cycleNumber: {
+      type: Number,
+      default: null,
+    },
+    mesocycleName: {
+      type: String,
+      default: null,
+      trim: true,
+    },
+    weekNumber: {
+      type: Number,
+      default: null,
+    },
+    phaseType: {
+      type: String,
+      enum: ['accumulation', 'deload', null],
+      default: null,
+    },
+    targetRir: {
+      type: Number,
+      default: null,
+    },
+    label: {
+      type: String,
+      default: null,
+      trim: true,
+    },
+  },
+  { _id: false }
+);
+
 const workoutLogSchema = new mongoose.Schema(
   {
     userId: {
@@ -89,6 +122,10 @@ const workoutLogSchema = new mongoose.Schema(
     exercises: {
       type: [workoutExerciseSchema],
       default: [],
+    },
+    mesocycleSnapshot: {
+      type: mesocycleSnapshotSchema,
+      default: null,
     },
   },
   {

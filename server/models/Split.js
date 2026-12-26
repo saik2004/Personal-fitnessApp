@@ -58,6 +58,74 @@ const splitDaySchema = new mongoose.Schema(
   { _id: true }
 );
 
+const mesocycleWeekSchema = new mongoose.Schema(
+  {
+    weekNumber: {
+      type: Number,
+      default: 1,
+      min: 1,
+    },
+    type: {
+      type: String,
+      enum: ['accumulation', 'deload'],
+      default: 'accumulation',
+    },
+    targetRir: {
+      type: Number,
+      default: null,
+      min: 0,
+    },
+    label: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+  },
+  { _id: false }
+);
+
+const mesocycleSchema = new mongoose.Schema(
+  {
+    enabled: {
+      type: Boolean,
+      default: false,
+    },
+    cycleNumber: {
+      type: Number,
+      default: 1,
+      min: 1,
+    },
+    name: {
+      type: String,
+      default: 'Mesocycle 1',
+      trim: true,
+    },
+    startRir: {
+      type: Number,
+      default: 3,
+      min: 0,
+    },
+    includeDeload: {
+      type: Boolean,
+      default: true,
+    },
+    currentWeekIndex: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    weekStartedAt: {
+      type: String,
+      default: null,
+    },
+    weeks: {
+      type: [mesocycleWeekSchema],
+      default: [],
+    },
+  },
+  { _id: false }
+);
+
 const splitSchema = new mongoose.Schema(
   {
     userId: {
@@ -82,6 +150,19 @@ const splitSchema = new mongoose.Schema(
           isRest: day === 'Sun',
           exercises: [],
         })),
+    },
+    mesocycle: {
+      type: mesocycleSchema,
+      default: () => ({
+        enabled: false,
+        cycleNumber: 1,
+        name: 'Mesocycle 1',
+        startRir: 3,
+        includeDeload: true,
+        currentWeekIndex: 0,
+        weekStartedAt: null,
+        weeks: [],
+      }),
     },
   },
   {

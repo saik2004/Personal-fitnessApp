@@ -1,4 +1,9 @@
 const Split = require('../models/Split');
+const {
+  getMondayYYYYMMDD,
+  buildWeekChain,
+  normalizeMesocycle,
+} = require('../utils/mesocycleHelpers');
 
 const DAYS_OF_WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -65,7 +70,7 @@ const getSplitById = async (req, res, next) => {
 
 const createSplit = async (req, res, next) => {
   try {
-    const { name, isActive, days } = req.body;
+    const { name, isActive, days, mesocycle } = req.body;
     const existingCount = await Split.countDocuments();
     const shouldActivate = existingCount === 0 ? true : Boolean(isActive);
 
@@ -78,6 +83,7 @@ const createSplit = async (req, res, next) => {
       name,
       isActive: shouldActivate,
       days: normalizeDays(days),
+      mesocycle: normalizeMesocycle(mesocycle, null),
     });
 
     res.status(201).json({ success: true, data: split });
@@ -95,10 +101,15 @@ const updateSplit = async (req, res, next) => {
       return next(error);
     }
 
-    const { name, isActive, days } = req.body;
+    const { name, isActive, days, mesocycle } = req.body;
 
     if (name !== undefined) split.name = name;
     if (days !== undefined) split.days = normalizeDays(days);
+
+    if (mesocycle !== undefined) {
+      const existingMeso = split.mesocycle ? split.mesocycle.toObject() : null;
+      split.mesocycle = normalizeMesocycle(mesocycle, existingMeso);
+    }
 
     if (isActive === true && !split.isActive) {
       await Split.updateMany({ _id: { $ne: split._id } }, { $set: { isActive: false } });
@@ -189,6 +200,105 @@ const reorderSplitDays = async (req, res, next) => {
   }
 };
 
+const advanceMesocycle = async (req, res, next) => {
+  try {
+    const split = await Split.findById(req.params.id);
+    if (!split) {
+      const error = new Error('Split not found');
+      error.statusCode = 404;
+      return next(error);
+    }
+
+    const { action, newStartRir, includeDeload, targetWeekIndex } = req.body || {};
+    const validActions = ['advance', 'repeat', 'skip_deload_new_cycle', 'jump'];
+
+    if (!validActions.includes(action)) {
+      const error = new Error(
+        `Invalid action. Expected one of: ${validActions.join(', ')}`
+      );
+      error.statusCode = 400;
+      return next(error);
+    }
+
+    const currentMonday = getMondayYYYYMMDD(new Date());
+    const currentMeso = normalizeMesocycle(
+      split.mesocycle ? split.mesocycle.toObject() : null,
+      null
+    );
+
+    if (!currentMeso.enabled) {
+      const error = new Error('Mesocycle is not enabled on this split');
+      error.statusCode = 400;
+      return next(error);
+    }
+
+    const weeksCount = currentMeso.weeks.length;
+
+    if (action === 'advance') {
+      if (currentMeso.currentWeekIndex + 1 < weeksCount) {
+        currentMeso.currentWeekIndex += 1;
+      } else {
+        const nextCycle = (currentMeso.cycleNumber || 1) + 1;
+        const resolvedStartRir =
+          newStartRir !== undefined && newStartRir !== null && newStartRir !== ''
+            ? Math.max(0, Math.min(10, Number(newStartRir)))
+            : currentMeso.startRir;
+        const resolvedIncludeDeload =
+          includeDeload !== undefined ? Boolean(includeDeload) : currentMeso.includeDeload;
+
+        const isDefaultName = /^Mesocycle\s+\d+$/i.test(currentMeso.name || '');
+        currentMeso.cycleNumber = nextCycle;
+        if (isDefaultName || !currentMeso.name) {
+          currentMeso.name = `Mesocycle ${nextCycle}`;
+        }
+        currentMeso.startRir = resolvedStartRir;
+        currentMeso.includeDeload = resolvedIncludeDeload;
+        currentMeso.weeks = buildWeekChain(resolvedStartRir, resolvedIncludeDeload);
+        currentMeso.currentWeekIndex = 0;
+      }
+      currentMeso.weekStartedAt = currentMonday;
+    } else if (action === 'repeat') {
+      currentMeso.weekStartedAt = currentMonday;
+    } else if (action === 'skip_deload_new_cycle') {
+      const nextCycle = (currentMeso.cycleNumber || 1) + 1;
+      const resolvedStartRir =
+        newStartRir !== undefined && newStartRir !== null && newStartRir !== ''
+          ? Math.max(0, Math.min(10, Number(newStartRir)))
+          : currentMeso.startRir;
+      const resolvedIncludeDeload =
+        includeDeload !== undefined ? Boolean(includeDeload) : currentMeso.includeDeload;
+
+      const isDefaultName = /^Mesocycle\s+\d+$/i.test(currentMeso.name || '');
+      currentMeso.cycleNumber = nextCycle;
+      if (isDefaultName || !currentMeso.name) {
+        currentMeso.name = `Mesocycle ${nextCycle}`;
+      }
+      currentMeso.startRir = resolvedStartRir;
+      currentMeso.includeDeload = resolvedIncludeDeload;
+      currentMeso.weeks = buildWeekChain(resolvedStartRir, resolvedIncludeDeload);
+      currentMeso.currentWeekIndex = 0;
+      currentMeso.weekStartedAt = currentMonday;
+    } else if (action === 'jump') {
+      const parsedIdx = Number(targetWeekIndex);
+      if (!Number.isInteger(parsedIdx) || parsedIdx < 0 || parsedIdx >= weeksCount) {
+        const error = new Error(
+          `targetWeekIndex must be an integer between 0 and ${Math.max(0, weeksCount - 1)}`
+        );
+        error.statusCode = 400;
+        return next(error);
+      }
+      currentMeso.currentWeekIndex = parsedIdx;
+      currentMeso.weekStartedAt = currentMonday;
+    }
+
+    split.mesocycle = currentMeso;
+    await split.save();
+    res.json({ success: true, data: split });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const deleteSplit = async (req, res, next) => {
   try {
     const split = await Split.findById(req.params.id);
@@ -223,5 +333,6 @@ module.exports = {
   updateSplit,
   setActiveSplit,
   reorderSplitDays,
+  advanceMesocycle,
   deleteSplit,
 };

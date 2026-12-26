@@ -8,6 +8,7 @@ const {
   updateSplit,
   setActiveSplit,
   reorderSplitDays,
+  advanceMesocycle,
   deleteSplit,
 } = require('../controllers/splitController');
 
@@ -18,6 +19,7 @@ router.post('/', createSplit);
 router.put('/:id', updateSplit);
 router.patch('/:id/activate', setActiveSplit);
 router.patch('/:id/reorder', reorderSplitDays);
+router.patch('/:id/mesocycle/advance', advanceMesocycle);
 router.delete('/:id', deleteSplit);
 
 module.exports = router;
