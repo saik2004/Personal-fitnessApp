@@ -85,6 +85,40 @@ function doesWorkoutMatchSplitDay(workout, splitDay, activeSplitId) {
   return false;
 }
 
+function doesDraftMatchSplitDay(draftInfo, splitDay, activeSplitId) {
+  if (!draftInfo || !splitDay) return false;
+
+  if (
+    draftInfo.splitId &&
+    activeSplitId &&
+    String(draftInfo.splitId) !== String(activeSplitId)
+  ) {
+    return false;
+  }
+
+  if (draftInfo.dayId) {
+    if (splitDay._id && String(draftInfo.dayId) === String(splitDay._id)) {
+      return true;
+    }
+    if (
+      splitDay.dayOfWeek &&
+      normalizeLabel(draftInfo.dayId) === normalizeLabel(splitDay.dayOfWeek)
+    ) {
+      return true;
+    }
+    if (normalizeLabel(draftInfo.dayId) !== 'today') {
+      return false;
+    }
+  }
+
+  const draftLabel = normalizeLabel(draftInfo.label);
+  const scheduledLabel = normalizeLabel(
+    splitDay.label || `${splitDay.dayOfWeek} Workout`
+  );
+
+  return Boolean(draftLabel && scheduledLabel && draftLabel === scheduledLabel);
+}
+
 export default function Home() {
   const navigate = useNavigate();
 
@@ -112,6 +146,7 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [pickDayOpen, setPickDayOpen] = useState(false);
+  const [selectedDayKey, setSelectedDayKey] = useState(null);
 
   // Phase 6.2 local UI state
   const [journeyOpen, setJourneyOpen] = useState(false);
@@ -134,15 +169,30 @@ export default function Home() {
     const exercises = Array.isArray(draft.exercises) ? draft.exercises : [];
     const hasContent =
       Boolean(workoutStore?.hasActiveDraft) ||
-      (exercises.length > 0 && Boolean(startedAt || draft.splitDayLabel || draft.dayId));
+      (exercises.length > 0 &&
+        Boolean(
+          draft.isActive ||
+            startedAt ||
+            draft.splitDayLabel ||
+            draft.splitDayId ||
+            draft.dayKey ||
+            draft.dayId
+        ));
 
     if (!hasContent) return { hasActiveDraft: false, draftInfo: null };
 
     return {
       hasActiveDraft: true,
       draftInfo: {
+        splitId: draft.splitId || null,
         label: draft.splitDayLabel || draft.dayLabel || null,
-        dayId: draft.dayId || draft.dayOfWeek || null,
+        dayId:
+          draft.splitDayId ||
+          draft.dayKey ||
+          draft.dayId ||
+          draft.dayOfWeek ||
+          null,
+        exercises,
       },
     };
   }, [workoutStore]);
@@ -273,6 +323,40 @@ export default function Home() {
     };
   }, [activeSplit]);
 
+  // Resolve manually switched day (if any) and active draft's matching split day
+  const selectedDay = useMemo(() => {
+    if (!selectedDayKey || !Array.isArray(activeSplit?.days)) return null;
+    return (
+      activeSplit.days.find(
+        (d) =>
+          (d._id && String(d._id) === String(selectedDayKey)) ||
+          normalizeLabel(d.dayOfWeek) === normalizeLabel(selectedDayKey)
+      ) || null
+    );
+  }, [selectedDayKey, activeSplit]);
+
+  const draftDay = useMemo(() => {
+    if (!hasActiveDraft || !draftInfo || !Array.isArray(activeSplit?.days)) {
+      return null;
+    }
+    return (
+      activeSplit.days.find((d) =>
+        doesDraftMatchSplitDay(draftInfo, d, activeSplit?._id)
+      ) || null
+    );
+  }, [hasActiveDraft, draftInfo, activeSplit]);
+
+  const displayDay = selectedDay || (hasActiveDraft && draftDay ? draftDay : todayDay);
+
+  const isDraftMatchingDisplayDay = useMemo(() => {
+    if (!hasActiveDraft || !draftInfo) return false;
+    if (displayDay) {
+      return doesDraftMatchSplitDay(draftInfo, displayDay, activeSplit?._id);
+    }
+    // Freestyle draft when no split day is selected
+    return !selectedDay;
+  }, [hasActiveDraft, draftInfo, displayDay, activeSplit, selectedDay]);
+
   // Check if TODAY's currently scheduled split day has already been logged today
   const isTodayScheduledCompleted = useMemo(() => {
     if (todayWorkouts.length === 0) return false;
@@ -316,8 +400,10 @@ export default function Home() {
 
   const handleSelectDay = (day) => {
     setPickDayOpen(false);
-    const dayParam = day._id || day.dayOfWeek;
-    navigate(`/workout/${encodeURIComponent(dayParam)}`);
+    const dayKey = day._id || day.dayOfWeek;
+    if (dayKey) {
+      setSelectedDayKey(dayKey);
+    }
   };
 
   return (
@@ -520,10 +606,13 @@ export default function Home() {
             <HeroCard
               activeSplit={activeSplit}
               todayDay={todayDay}
+              displayDay={displayDay}
               tomorrowDay={tomorrowDay}
               todayWorkouts={todayWorkouts}
               isTodayScheduledCompleted={isTodayScheduledCompleted}
               hasActiveDraft={hasActiveDraft}
+              isDraftMatchingDisplayDay={isDraftMatchingDisplayDay}
+              isManuallySwitched={Boolean(selectedDay)}
               draftInfo={draftInfo}
               onOpenPickDay={() => setPickDayOpen(true)}
             />

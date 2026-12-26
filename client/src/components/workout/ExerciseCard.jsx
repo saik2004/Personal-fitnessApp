@@ -26,6 +26,7 @@ export default function ExerciseCard({
   onOpenVideo,
   onOpenRestConfig,
   onOpenSwap,
+  onDeleteExercise,
   onUpdateSet,
   onToggleSetDone,
   onAddSet,
@@ -100,6 +101,19 @@ export default function ExerciseCard({
           >
             <RefreshCw className="h-4 w-4" />
           </button>
+
+          {exercise.isAddedMidSession === true &&
+            typeof onDeleteExercise === 'function' && (
+              <button
+                type="button"
+                onClick={onDeleteExercise}
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#121212] border border-[#2A2A2A] text-[#9CA3AF] hover:border-red-500/50 hover:bg-red-500/10 hover:text-red-400 transition-colors"
+                title="Remove added exercise"
+                aria-label="Remove added exercise"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            )}
         </div>
       </div>
 

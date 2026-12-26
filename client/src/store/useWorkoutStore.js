@@ -74,6 +74,7 @@ export const useWorkoutStore = create(
               : null,
           wasSwapped: false,
           swappedFromName: null,
+          isAddedMidSession: Boolean(ex.isAddedMidSession),
           note: '',
           sets: buildInitialSets(ex.previousSets),
         }));
@@ -203,11 +204,35 @@ export const useWorkoutStore = create(
                 : null,
             wasSwapped: false,
             swappedFromName: null,
+            isAddedMidSession: true,
             note: '',
             sets: buildInitialSets(previousSets),
           };
           return {
             exercises: [...state.exercises, nextExercise],
+          };
+        }),
+
+      removeExerciseMidWorkout: (exerciseIndex) =>
+        set((state) => {
+          const target = state.exercises[exerciseIndex];
+          if (!target || !target.isAddedMidSession) return state;
+
+          const exercises = state.exercises.filter(
+            (_, idx) => idx !== exerciseIndex
+          );
+          const maxValidIndex = Math.max(0, exercises.length - 1);
+          const activeExerciseIndex = Math.min(
+            state.activeExerciseIndex,
+            maxValidIndex
+          );
+
+          return {
+            exercises,
+            activeExerciseIndex,
+            draft: state.draft
+              ? { ...state.draft, exercises }
+              : state.draft,
           };
         }),
 
@@ -225,4 +250,4 @@ export const useWorkoutStore = create(
   )
 );
 
-export default useWorkoutStore
+export default useWorkoutStore;

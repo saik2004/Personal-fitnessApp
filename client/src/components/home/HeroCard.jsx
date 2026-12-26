@@ -31,16 +31,21 @@ function formatSessionNames(workouts) {
 export default function HeroCard({
   activeSplit,
   todayDay,
+  displayDay,
   tomorrowDay,
   todayWorkouts = [],
   isTodayScheduledCompleted = false,
   hasActiveDraft = false,
+  isDraftMatchingDisplayDay = false,
+  isManuallySwitched = false,
   draftInfo = null,
   onOpenPickDay,
 }) {
   const navigate = useNavigate();
   const greeting = getTimeGreeting();
   const completedCount = todayWorkouts.length;
+  const activeDay = displayDay ?? todayDay;
+  const showInProgress = hasActiveDraft && isDraftMatchingDisplayDay;
 
   // STATE 1: No Active Split (deleted or none activated)
   if (!activeSplit) {
@@ -89,8 +94,8 @@ export default function HeroCard({
     );
   }
 
-  // STATE 2: Post-Workout (only when no active draft AND today's scheduled day is done)
-  if (!hasActiveDraft && isTodayScheduledCompleted && completedCount > 0) {
+  // STATE 2: Post-Workout (only when not manually switched, no active draft, AND today's scheduled day is done)
+  if (!isManuallySwitched && !hasActiveDraft && isTodayScheduledCompleted && completedCount > 0) {
     const totalExercisesLogged = todayWorkouts.reduce(
       (sum, log) => sum + (Array.isArray(log.exercises) ? log.exercises.length : 0),
       0
@@ -195,14 +200,14 @@ export default function HeroCard({
     );
   }
 
-  // STATE 3: Rest Day (no active draft and no sessions logged today)
-  if (todayDay?.isRest && !hasActiveDraft) {
+  // STATE 3: Rest Day (when displayed day is rest and no matching active draft)
+  if (activeDay?.isRest && !showInProgress) {
     return (
       <section className="rounded-2xl bg-[#1E1E1E] border border-[#2A2A2A] p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-medium text-[#9CA3AF] mb-1">
-              {greeting} • {todayDay.dayOfWeek}
+              {greeting} • {activeDay.dayOfWeek}
             </p>
             <h1 className="text-white text-xl font-bold tracking-tight">Rest &amp; Recovery Day</h1>
             <p className="text-sm text-[#9CA3AF] mt-1 leading-relaxed">
@@ -239,16 +244,26 @@ export default function HeroCard({
     );
   }
 
-  // STATE 4: Pre-Workout (includes moved/new split day after an earlier session, or active draft)
-  const scheduledExercises = Array.isArray(todayDay?.exercises) ? todayDay.exercises : [];
+  // STATE 4: Pre-Workout (includes moved/new split day after an earlier session, switched day, or matching active draft)
+  const scheduledExercises =
+    Array.isArray(activeDay?.exercises) && activeDay.exercises.length > 0
+      ? activeDay.exercises
+      : showInProgress && Array.isArray(draftInfo?.exercises)
+      ? draftInfo.exercises
+      : [];
   const previewExercises = scheduledExercises.slice(0, 3);
   const remainingCount = Math.max(0, scheduledExercises.length - previewExercises.length);
-  const primaryLabel = hasActiveDraft
-    ? draftInfo?.label || todayDay?.label || 'Active Session'
-    : todayDay?.label || `${todayDay?.dayOfWeek || 'Today'} Workout`;
+  const primaryLabel = showInProgress
+    ? activeDay?.label || draftInfo?.label || 'Active Session'
+    : activeDay?.label || `${activeDay?.dayOfWeek || 'Today'} Workout`;
+
   const resumeTarget =
-    hasActiveDraft && draftInfo?.dayId
+    showInProgress && draftInfo?.dayId
       ? `/workout/${encodeURIComponent(draftInfo.dayId)}`
+      : '/workout/today';
+  const startTarget =
+    isManuallySwitched && activeDay
+      ? `/workout/${encodeURIComponent(activeDay._id || activeDay.dayOfWeek)}`
       : '/workout/today';
 
   return (
@@ -275,9 +290,9 @@ export default function HeroCard({
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap mb-1">
             <span className="text-xs font-medium text-[#9CA3AF]">
-              {greeting} • {todayDay?.dayOfWeek || 'Today'}
+              {greeting} • {activeDay?.dayOfWeek || 'Today'}
             </span>
-            {hasActiveDraft && (
+            {showInProgress && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F59E0B]/15 text-[#F59E0B] text-[11px] font-semibold">
                 <Clock className="w-3 h-3" />
                 In Progress
@@ -325,10 +340,10 @@ export default function HeroCard({
       {/* Primary CTA */}
       <button
         type="button"
-        onClick={() => navigate(hasActiveDraft ? resumeTarget : '/workout/today')}
+        onClick={() => navigate(showInProgress ? resumeTarget : startTarget)}
         className="w-full py-3.5 px-4 rounded-xl bg-[#007BFF] hover:bg-[#0069D9] active:scale-[0.99] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#007BFF]/20 transition"
       >
-        {hasActiveDraft ? (
+        {showInProgress ? (
           <>
             <RotateCcw className="w-4 h-4" />
             <span>Resume Workout</span>

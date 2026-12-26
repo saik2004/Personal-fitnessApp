@@ -5,6 +5,13 @@ import AppLoader from '../components/AppLoader';
 import WeightLogView from '../components/weight/WeightLogView';
 import WeightStatsView from '../components/weight/WeightStatsView';
 
+const extractGoal = (resData) => {
+  if (!resData || typeof resData !== 'object') return null;
+  if ('goal' in resData) return resData.goal ?? null;
+  if ('data' in resData) return resData.data ?? null;
+  return resData.targetWeightKg != null ? resData : null;
+};
+
 export default function WeightLog() {
   const [activeTab, setActiveTab] = useState('log');
   const [logs, setLogs] = useState([]);
@@ -26,7 +33,7 @@ export default function WeightLog() {
         setLogs(payload);
         try {
           const goalRes = await api.get('/weight/goal');
-          setGoal(goalRes.data?.goal ?? goalRes.data ?? null);
+          setGoal(extractGoal(goalRes.data));
         } catch {
           setGoal(null);
         }
@@ -37,7 +44,7 @@ export default function WeightLog() {
         } else {
           try {
             const goalRes = await api.get('/weight/goal');
-            setGoal(goalRes.data?.goal ?? goalRes.data ?? null);
+            setGoal(extractGoal(goalRes.data));
           } catch {
             setGoal(null);
           }
@@ -66,6 +73,9 @@ export default function WeightLog() {
         );
         return [created, ...filtered];
       });
+      if (res.data && 'goal' in res.data && res.data.goal) {
+        setGoal(res.data.goal);
+      }
       return true;
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to save weight.');
@@ -82,6 +92,9 @@ export default function WeightLog() {
       const res = await api.put(`/weight/${id}`, body);
       const updated = res.data?.log || res.data?.data || res.data;
       setLogs((prev) => prev.map((l) => (l._id === id ? updated : l)));
+      if (res.data && 'goal' in res.data && res.data.goal) {
+        setGoal(res.data.goal);
+      }
       return true;
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to update weight.');
@@ -120,7 +133,7 @@ export default function WeightLog() {
           throw putErr;
         }
       }
-      const savedGoal = res.data?.goal || res.data?.data || res.data;
+      const savedGoal = extractGoal(res.data);
       setGoal(savedGoal);
       return true;
     } catch (err) {

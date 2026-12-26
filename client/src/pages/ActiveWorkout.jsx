@@ -80,6 +80,7 @@ const hydrateExerciseFromLibrary = (ex, libraryMap) => {
         : (libItem?.defaultRestSeconds ?? null),
     wasSwapped: Boolean(ex.wasSwapped),
     swappedFromName: ex.swappedFromName || null,
+    isAddedMidSession: Boolean(ex.isAddedMidSession),
     sets:
       Array.isArray(ex.sets) && ex.sets.length > 0
         ? ex.sets
@@ -194,6 +195,7 @@ export default function ActiveWorkout() {
       exercises: [],
       startedAt: null,
       splitId: null,
+      splitDayId: null,
       dayId: null,
       dayKey: "",
       splitDayLabel: "",
@@ -222,7 +224,9 @@ export default function ActiveWorkout() {
 
   const persistDraft = useCallback((nextMeta, nextExercises) => {
     const payload = {
+      isActive: true,
       splitId: nextMeta.splitId,
+      splitDayId: nextMeta.dayKey || null,
       dayKey: nextMeta.dayKey,
       splitDayLabel: nextMeta.splitDayLabel,
       startedAt: nextMeta.startedAt || Date.now(),
@@ -234,11 +238,6 @@ export default function ActiveWorkout() {
       storeState.setDraft(payload);
     } else if (typeof storeState.saveDraft === "function") {
       storeState.saveDraft(payload);
-    } else if (
-      typeof storeState.startWorkout === "function" &&
-      !storeState.startedAt
-    ) {
-      storeState.startWorkout(payload);
     } else {
       useWorkoutStore.setState({
         ...payload,
@@ -266,7 +265,7 @@ export default function ActiveWorkout() {
     ) {
       candidate = {
         splitId: storeState.splitId || null,
-        dayKey: storeState.dayKey || "",
+        dayKey: storeState.dayKey || storeState.splitDayId || "",
         splitDayLabel: storeState.splitDayLabel || "",
         startedAt: storeState.startedAt,
         exercises: storeState.exercises,
@@ -402,28 +401,45 @@ export default function ActiveWorkout() {
           ? String(targetDay._id || targetDay.dayOfWeek)
           : dayId || todayDayName;
 
-        // Resume valid 20-hour draft AND merge any newly added split exercises for that day
+        // Only resume an existing 20-hour draft if it matches the requested split day (or is a freestyle draft on /workout/today)
+        const existingDraftKey = String(
+          existingDraft?.dayKey || existingDraft?.splitDayId || "",
+        );
+        const isSameDayByKey =
+          Boolean(existingDraftKey) &&
+          Boolean(requestedDayKey) &&
+          existingDraftKey === String(requestedDayKey);
+        const isSameDayByLabel =
+          !existingDraftKey &&
+          Boolean(existingDraft?.splitDayLabel) &&
+          Boolean(targetDay?.label) &&
+          existingDraft.splitDayLabel.trim().toLowerCase() ===
+            targetDay.label.trim().toLowerCase();
+        const isFreestyleOnTodayRoute =
+          (!dayId || dayId === "today") && existingDraftKey === "freestyle";
+
         const canResumeDraft =
-          existingDraft &&
+          Boolean(existingDraft) &&
           existingDraft.exercises?.length > 0 &&
-          (!dayId ||
-            dayId === "today" ||
-            existingDraft.dayKey === requestedDayKey);
+          (isSameDayByKey || isSameDayByLabel || isFreestyleOnTodayRoute);
 
         if (canResumeDraft) {
           const hydratedDraftExercises = existingDraft.exercises.map((ex) =>
             hydrateExerciseFromLibrary(ex, libraryMap),
           );
 
-          // Find matching split day for the draft so newly added split exercises appear automatically
+          // Find matching split day for the draft itself so another day's exercises are never merged in
           const draftSplitDay =
-            targetDay ||
             foundActiveSplit?.days?.find(
               (d) =>
-                String(d._id) === String(existingDraft.dayKey) ||
-                (d.dayOfWeek || "").toLowerCase() ===
-                  String(existingDraft.dayKey || "").toLowerCase(),
-            );
+                (existingDraftKey &&
+                  (String(d._id) === existingDraftKey ||
+                    (d.dayOfWeek || "").toLowerCase() ===
+                      existingDraftKey.toLowerCase())) ||
+                (!existingDraftKey &&
+                  targetDay &&
+                  String(d._id) === String(targetDay._id)),
+            ) || null;
 
           let mergedExercises = [...hydratedDraftExercises];
 
@@ -461,7 +477,7 @@ export default function ActiveWorkout() {
 
           const resumedMeta = {
             splitId: existingDraft.splitId || foundActiveSplit?._id || null,
-            dayKey: existingDraft.dayKey || requestedDayKey,
+            dayKey: existingDraftKey || requestedDayKey,
             splitDayLabel:
               draftSplitDay?.label ||
               existingDraft.splitDayLabel ||
@@ -634,6 +650,24 @@ export default function ActiveWorkout() {
     );
   };
 
+  const handleDeleteExercise = (exIdx) => {
+    const target = exercises[exIdx];
+    if (!target || !target.isAddedMidSession) return;
+
+    const nextExercises = exercises.filter((_, i) => i !== exIdx);
+    const maxExerciseIndex = Math.max(0, nextExercises.length - 1);
+
+    setExercises(nextExercises);
+    persistDraft(sessionMeta, nextExercises);
+    setCurrentIndex((prev) => Math.min(prev, maxExerciseIndex));
+    setPreviousByUid((prev) => {
+      if (!target.uid || !(target.uid in prev)) return prev;
+      const nextMap = { ...prev };
+      delete nextMap[target.uid];
+      return nextMap;
+    });
+  };
+
   const handleUpdateNote = (exIdx, noteValue) => {
     updateExercisesAndDraft((prev) =>
       prev.map((ex, i) => (i === exIdx ? { ...ex, note: noteValue } : ex)),
@@ -753,6 +787,7 @@ export default function ActiveWorkout() {
             defaultRestSeconds: picked.defaultRestSeconds,
             wasSwapped: true,
             swappedFromName: originalName,
+            isAddedMidSession: Boolean(ex.isAddedMidSession),
             sets: createDefaultSets(),
             note: "",
           };
@@ -772,6 +807,7 @@ export default function ActiveWorkout() {
         defaultRestSeconds: picked.defaultRestSeconds,
         wasSwapped: false,
         swappedFromName: null,
+        isAddedMidSession: true,
         sets: createDefaultSets(),
         note: "",
       };
@@ -1146,6 +1182,7 @@ export default function ActiveWorkout() {
                 onOpenVideo={handleOpenVideo}
                 onOpenRestConfig={() => setRestConfigTargetIdx(currentIndex)}
                 onOpenSwap={() => openSwapOrAdd("swap", currentIndex)}
+                onDeleteExercise={() => handleDeleteExercise(currentIndex)}
                 onUpdateSet={(setIdx, field, val) =>
                   handleUpdateSet(currentIndex, setIdx, field, val)
                 }
