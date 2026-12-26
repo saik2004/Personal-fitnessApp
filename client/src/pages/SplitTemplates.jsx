@@ -26,6 +26,16 @@ import {
   getRirBadgeClasses,
 } from '../utils/mesocycle';
 
+const DAY_BADGE_STYLES = {
+  Mon: 'bg-[#38BDF8]/12 border-[#38BDF8]/30 text-[#7DD3FC]',
+  Tue: 'bg-[#818CF8]/12 border-[#818CF8]/30 text-[#A5B4FC]',
+  Wed: 'bg-[#2DD4BF]/12 border-[#2DD4BF]/30 text-[#5EEAD4]',
+  Thu: 'bg-[#F59E0B]/12 border-[#F59E0B]/30 text-[#FCD34D]',
+  Fri: 'bg-[#FB7185]/12 border-[#FB7185]/30 text-[#FDA4AF]',
+  Sat: 'bg-[#C084FC]/12 border-[#C084FC]/30 text-[#D8B4FE]',
+  Sun: 'bg-[#94A3B8]/12 border-[#94A3B8]/30 text-[#CBD5E1]',
+};
+
 function ManageWeekModal({ split, onClose, onUpdated }) {
   const advanceSplitMesocycle = useAppStore((s) => s.advanceSplitMesocycle);
   const meso = split?.mesocycle;
@@ -68,20 +78,30 @@ function ManageWeekModal({ split, onClose, onUpdated }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#060608]/80 backdrop-blur-md p-0 sm:p-4"
       onClick={() => !isBusy && onClose()}
     >
       <div
-        className="w-full max-w-sm bg-[#1E1E1E] border border-[#2A2A2A] rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-2xl"
+        className="relative w-full max-w-sm bg-gradient-to-b from-[#1A1C22] to-[#13141A] border border-[#282B36] pxs-sheen rounded-t-3xl sm:rounded-2xl overflow-hidden shadow-[0_24px_64px_rgba(0,0,0,0.85)] pb-safe"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Top Amber Mesocycle Rail */}
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[2px]"
+          style={{
+            background:
+              'linear-gradient(90deg, transparent 0%, #F59E0B 50%, transparent 100%)',
+            boxShadow: '0 0 12px rgba(245, 158, 11, 0.45)',
+          }}
+        />
+
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3.5 border-b border-[#2A2A2A]">
+        <div className="flex items-center justify-between gap-3 px-5 py-4 bg-[#14161D] border-b border-[#22252F]">
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-white truncate">
+            <h3 className="text-base font-bold tracking-tight text-white truncate">
               Manage Mesocycle Week
             </h3>
-            <p className="text-[11px] text-[#9CA3AF] truncate tabular-nums">
+            <p className="mt-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] truncate tabular-nums">
               {split.name} · Meso {meso.cycleNumber || 1} · Wk {currentWkNum}/
               {totalWeeks}
             </p>
@@ -90,7 +110,7 @@ function ManageWeekModal({ split, onClose, onUpdated }) {
             type="button"
             disabled={isBusy}
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[#9CA3AF] hover:text-white hover:bg-[#2A2A2A]"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1C1F28] hover:bg-[#242834] border border-[#2A2E3B] text-[#9CA3AF] hover:text-white active:scale-[0.96] transition disabled:opacity-50"
             aria-label="Close manage week modal"
           >
             <X className="w-4 h-4" />
@@ -98,18 +118,20 @@ function ManageWeekModal({ split, onClose, onUpdated }) {
         </div>
 
         {/* Body */}
-        <div className="p-4 space-y-3.5">
+        <div className="p-4 space-y-4">
           {modalError && (
-            <div className="px-3 py-2 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-400">
+            <div className="px-3.5 py-2.5 rounded-xl bg-[#EF4444]/10 border border-[#EF4444]/30 text-xs text-[#EF4444]">
               {modalError}
             </div>
           )}
 
           {/* Current Rule */}
-          <div className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#121212] border border-[#2A2A2A]">
-            <span className="text-xs text-[#9CA3AF]">Current Rule</span>
+          <div className="flex items-center justify-between px-3.5 py-3 rounded-xl bg-[#0F1015] border border-[#252833]">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9CA3AF]">
+              Current Rule
+            </span>
             <span
-              className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-xs font-medium ${getRirBadgeClasses(
+              className={`inline-flex items-center px-2.5 py-0.5 rounded-full border font-mono text-[11px] font-semibold tabular-nums ${getRirBadgeClasses(
                 currentWeek
               )}`}
             >
@@ -118,12 +140,12 @@ function ManageWeekModal({ split, onClose, onUpdated }) {
           </div>
 
           {/* Advance / Repeat */}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
               disabled={isBusy}
               onClick={() => runAction({ action: 'advance' })}
-              className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#007BFF] hover:bg-[#0069D9] text-xs font-semibold text-white transition-colors disabled:opacity-50"
+              className="flex min-h-[44px] items-center justify-center gap-1.5 px-3 rounded-xl bg-pxs-accent hover:brightness-110 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(var(--pxs-accent-rgb),0.28),inset_0_1px_0_rgba(255,255,255,0.2)] active:scale-[0.98] transition disabled:opacity-50"
             >
               {isBusy ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -137,7 +159,7 @@ function ManageWeekModal({ split, onClose, onUpdated }) {
               type="button"
               disabled={isBusy}
               onClick={() => runAction({ action: 'repeat' })}
-              className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#121212] border border-[#2A2A2A] hover:border-[#3A3A3A] text-xs font-medium text-white transition-colors disabled:opacity-50"
+              className="flex min-h-[44px] items-center justify-center gap-1.5 px-3 rounded-xl bg-[#1E2028] hover:bg-[#252834] border border-[#2C303D] hover:border-[#3A3F50] pxs-sheen text-xs font-semibold text-white active:scale-[0.98] transition disabled:opacity-50"
             >
               <RotateCcw className="w-3.5 h-3.5 text-[#9CA3AF]" />
               <span>Repeat Week</span>
@@ -145,26 +167,26 @@ function ManageWeekModal({ split, onClose, onUpdated }) {
           </div>
 
           {/* Skip Deload -> New Mesocycle */}
-          <div className="rounded-xl bg-[#121212] border border-[#2A2A2A] p-3">
+          <div className="rounded-xl bg-[#0F1015] border border-[#252833] p-3.5">
             <button
               type="button"
               onClick={() => setShowNewMeso((prev) => !prev)}
-              className="w-full flex items-center justify-between text-left text-xs font-medium text-white"
+              className="w-full flex items-center justify-between text-left text-xs font-semibold text-white"
             >
-              <span className="inline-flex items-center gap-1.5">
-                <SkipForward className="w-3.5 h-3.5 text-[#007BFF]" />
+              <span className="inline-flex items-center gap-2">
+                <SkipForward className="w-3.5 h-3.5 text-[#F59E0B]" />
                 <span>Skip Deload → New Mesocycle</span>
               </span>
-              <span className="text-[11px] text-[#9CA3AF]">
+              <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#9CA3AF]">
                 {showNewMeso ? 'Hide' : 'Set RIR'}
               </span>
             </button>
 
             {showNewMeso && (
-              <div className="mt-3 pt-3 border-t border-[#2A2A2A] space-y-2.5">
-                <div className="flex items-center gap-2">
+              <div className="mt-3 pt-3 border-t border-[#22252F] space-y-3">
+                <div className="flex items-end gap-2">
                   <div className="flex-1">
-                    <label className="block text-[11px] text-[#9CA3AF] mb-1">
+                    <label className="block font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] mb-1.5">
                       Starting RIR
                     </label>
                     <input
@@ -177,22 +199,20 @@ function ManageWeekModal({ split, onClose, onUpdated }) {
                           Math.max(0, Math.min(10, Number(e.target.value) || 0))
                         )
                       }
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#1E1E1E] border border-[#2A2A2A] text-xs tabular-nums text-white focus:outline-none focus:border-[#007BFF]"
+                      className="min-h-[40px] w-full px-3 py-1.5 rounded-xl bg-[#181B23] border border-[#282C38] font-mono text-xs font-semibold tabular-nums text-white focus:outline-none focus:border-pxs-accent transition"
                     />
                   </div>
-                  <div className="pt-4">
-                    <button
-                      type="button"
-                      onClick={() => setIncludeDeload((prev) => !prev)}
-                      className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-medium transition-colors ${
-                        includeDeload
-                          ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
-                          : 'bg-[#1E1E1E] border-[#2A2A2A] text-[#9CA3AF]'
-                      }`}
-                    >
-                      Deload: {includeDeload ? 'ON' : 'OFF'}
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIncludeDeload((prev) => !prev)}
+                    className={`min-h-[40px] px-3 rounded-xl border text-xs font-semibold active:scale-[0.97] transition ${
+                      includeDeload
+                        ? 'bg-[#34D399]/12 border-[#34D399]/35 text-[#34D399]'
+                        : 'bg-[#181B23] border-[#282C38] text-[#9CA3AF] hover:text-white'
+                    }`}
+                  >
+                    Deload: {includeDeload ? 'ON' : 'OFF'}
+                  </button>
                 </div>
 
                 <button
@@ -205,7 +225,7 @@ function ManageWeekModal({ split, onClose, onUpdated }) {
                       includeDeload,
                     })
                   }
-                  className="w-full py-2 rounded-lg bg-[#007BFF]/20 hover:bg-[#007BFF]/30 text-xs font-semibold text-[#4DA3FF] transition-colors disabled:opacity-50"
+                  className="w-full min-h-[40px] rounded-xl bg-[#1E212B] hover:bg-[#262A36] border border-[#323747] text-xs font-semibold tabular-nums text-white active:scale-[0.98] transition disabled:opacity-50"
                 >
                   Start Meso {(meso.cycleNumber || 1) + 1} at {newStartRir} RIR
                 </button>
@@ -214,8 +234,8 @@ function ManageWeekModal({ split, onClose, onUpdated }) {
           </div>
 
           {/* Jump to Week */}
-          <div className="space-y-2">
-            <p className="text-[11px] font-medium text-[#9CA3AF]">
+          <div className="space-y-2 pb-1 sm:pb-0">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9CA3AF]">
               Jump to Week
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -229,10 +249,10 @@ function ManageWeekModal({ split, onClose, onUpdated }) {
                     onClick={() =>
                       runAction({ action: 'jump', targetWeekIndex: idx })
                     }
-                    className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-medium tabular-nums transition-colors ${
+                    className={`px-2.5 py-1.5 rounded-lg border font-mono text-[11px] font-semibold tabular-nums active:scale-[0.96] transition ${
                       isCurrent
-                        ? 'bg-[#007BFF]/20 border-[#007BFF] text-white'
-                        : 'bg-[#121212] border-[#2A2A2A] text-[#9CA3AF] hover:text-white hover:border-[#3A3A3A]'
+                        ? 'bg-pxs-accent/18 border-pxs-accent/55 text-white'
+                        : 'bg-[#0F1015] border-[#252833] text-[#9CA3AF] hover:text-white hover:border-[#3A3F50]'
                     }`}
                   >
                     Wk {idx + 1} · {week.label}
@@ -431,16 +451,16 @@ export default function SplitTemplates() {
   };
 
   return (
-    <div className="min-h-screen bg-[#121212] text-white pb-28">
+    <div className="min-h-dvh bg-[#060608] text-white pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]">
       {/* Sticky Header */}
-      <div className="sticky top-0 z-20 bg-[#121212]/95 backdrop-blur-md border-b border-[#2A2A2A]">
-        <div className="max-w-lg mx-auto px-4 py-4 flex items-center justify-between">
+      <div className="sticky top-0 z-20 bg-[#060608]/85 backdrop-blur-md border-b border-[#22252F]">
+        <div className="max-w-lg mx-auto px-4 py-4 flex items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-white">
+            <h1 className="text-xl font-extrabold tracking-tight text-white leading-tight">
               Split Templates
             </h1>
-            <p className="text-xs text-[#9CA3AF]">
-              Manage routines & pick 1 active weekly split
+            <p className="mt-0.5 text-xs text-[#9CA3AF]">
+              Manage routines &amp; pick 1 active weekly split
             </p>
           </div>
           <button
@@ -449,7 +469,7 @@ export default function SplitTemplates() {
               setEditingSplit(null);
               setIsEditorOpen(true);
             }}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#007BFF] hover:bg-[#0069D9] text-xs font-semibold text-white transition-colors"
+            className="flex h-10 shrink-0 items-center gap-1.5 px-3.5 rounded-xl bg-pxs-accent hover:brightness-110 text-xs font-semibold text-white shadow-[0_6px_20px_rgba(var(--pxs-accent-rgb),0.28),inset_0_1px_0_rgba(255,255,255,0.2)] active:scale-[0.98] transition"
           >
             <Plus className="w-4 h-4" />
             <span>New Split</span>
@@ -460,15 +480,15 @@ export default function SplitTemplates() {
       {/* Content */}
       <div className="max-w-lg mx-auto px-4 pt-4 space-y-4">
         {error && (
-          <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs text-red-400">
+          <div className="p-3.5 rounded-xl bg-[#EF4444]/10 border border-[#EF4444]/30 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs text-[#EF4444]">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
             <button
               type="button"
               onClick={fetchSplitsAndLibrary}
-              className="text-xs font-semibold text-white px-2.5 py-1 rounded-lg bg-red-500/20"
+              className="shrink-0 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-white px-3 py-1.5 rounded-lg bg-[#EF4444]/20 hover:bg-[#EF4444]/30 active:scale-[0.96] transition"
             >
               Retry
             </button>
@@ -480,15 +500,22 @@ export default function SplitTemplates() {
             <AppLoader />
           </div>
         ) : splits.length === 0 ? (
-          <div className="py-16 text-center space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-[#1E1E1E] border border-[#2A2A2A] flex items-center justify-center mx-auto">
-              <Calendar className="w-6 h-6 text-[#9CA3AF]" />
+          <div className="mt-4 relative overflow-hidden rounded-2xl bg-gradient-to-b from-[#1A1C22] to-[#13141A] border border-[#282B36] pxs-sheen p-6 text-center space-y-4 shadow-[0_14px_36px_rgba(0,0,0,0.45)]">
+            <div
+              className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+              style={{
+                background:
+                  'linear-gradient(90deg, transparent 0%, var(--pxs-accent) 50%, transparent 100%)',
+              }}
+            />
+            <div className="w-12 h-12 rounded-xl bg-pxs-accent/14 border border-pxs-accent/35 pxs-sheen text-pxs-accent flex items-center justify-center mx-auto">
+              <Calendar className="w-6 h-6" />
             </div>
             <div className="space-y-1">
-              <p className="text-sm font-medium text-white">
+              <p className="text-base font-bold tracking-tight text-white">
                 No split templates yet
               </p>
-              <p className="text-xs text-[#9CA3AF]">
+              <p className="text-xs text-[#9CA3AF] leading-relaxed">
                 Create your Mon–Sun schedule and set it active to drive your
                 Home Dashboard.
               </p>
@@ -499,7 +526,7 @@ export default function SplitTemplates() {
                 setEditingSplit(null);
                 setIsEditorOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#007BFF] text-xs font-semibold text-white"
+              className="inline-flex min-h-[44px] items-center gap-1.5 px-4 rounded-xl bg-pxs-accent hover:brightness-110 text-xs font-semibold text-white shadow-[0_8px_24px_rgba(var(--pxs-accent-rgb),0.28),inset_0_1px_0_rgba(255,255,255,0.2)] active:scale-[0.98] transition"
             >
               <Plus className="w-4 h-4" />
               <span>Create First Split</span>
@@ -520,12 +547,24 @@ export default function SplitTemplates() {
             return (
               <div
                 key={split._id}
-                className={`rounded-2xl bg-[#1E1E1E] border overflow-hidden transition-colors ${
-                  split.isActive ? 'border-[#007BFF]' : 'border-[#2A2A2A]'
+                className={`relative rounded-2xl bg-gradient-to-b from-[#181A22] to-[#121319] border pxs-sheen overflow-hidden shadow-[0_12px_32px_rgba(0,0,0,0.45)] transition-colors ${
+                  split.isActive ? 'border-pxs-accent/50' : 'border-[#252833]'
                 }`}
               >
+                {/* Top Active Telemetry Rail */}
+                {split.isActive && (
+                  <div
+                    className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[2px]"
+                    style={{
+                      background:
+                        'linear-gradient(90deg, transparent 0%, var(--pxs-accent) 50%, transparent 100%)',
+                      boxShadow: '0 0 12px rgba(var(--pxs-accent-rgb), 0.55)',
+                    }}
+                  />
+                )}
+
                 {/* Card Header */}
-                <div className="p-4 space-y-3">
+                <div className="p-4 space-y-3.5">
                   <div className="flex items-start justify-between gap-3">
                     <button
                       type="button"
@@ -535,11 +574,11 @@ export default function SplitTemplates() {
                       className="text-left min-w-0 flex-1"
                     >
                       <div className="flex items-center gap-2">
-                        <h2 className="text-base font-semibold text-white truncate">
+                        <h2 className="text-base font-bold tracking-tight text-white truncate">
                           {split.name}
                         </h2>
                         {split.isActive && (
-                          <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#007BFF]/20 text-[#007BFF] text-[10px] font-semibold">
+                          <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-pxs-accent/15 border border-pxs-accent/35 text-pxs-accent font-mono text-[10px] font-semibold uppercase tracking-[0.08em]">
                             <CheckCircle2 className="w-3 h-3" />
                             Active
                           </span>
@@ -548,13 +587,13 @@ export default function SplitTemplates() {
 
                       {/* Compact Mesocycle Status Line */}
                       {meso?.enabled && currentWeek && (
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] tabular-nums text-[#9CA3AF]">
-                          <span>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs tabular-nums text-[#9CA3AF]">
+                          <span className="font-medium">
                             Meso {meso.cycleNumber || 1} · Wk {currentWkNum}/
-                            {totalWeeks} · Rule:
+                            {totalWeeks}
                           </span>
                           <span
-                            className={`inline-flex items-center px-1.5 py-0.5 rounded-full border text-[10px] font-medium ${getRirBadgeClasses(
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full border font-mono text-[10px] font-semibold ${getRirBadgeClasses(
                               currentWeek
                             )}`}
                           >
@@ -563,7 +602,7 @@ export default function SplitTemplates() {
                         </div>
                       )}
 
-                      <p className="text-xs text-[#9CA3AF] mt-0.5">
+                      <p className="text-xs font-medium text-[#9CA3AF] mt-1 tabular-nums">
                         {trainingDaysCount} training{' '}
                         {trainingDaysCount === 1 ? 'day' : 'days'} / week
                       </p>
@@ -574,7 +613,7 @@ export default function SplitTemplates() {
                       onClick={() =>
                         setExpandedSplitId(isExpanded ? null : split._id)
                       }
-                      className="p-1.5 rounded-lg text-[#9CA3AF] hover:text-white"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1E2028] border border-[#2C303D] text-[#9CA3AF] hover:text-white active:scale-[0.96] transition"
                       aria-label="Toggle split schedule"
                     >
                       {isExpanded ? (
@@ -586,20 +625,21 @@ export default function SplitTemplates() {
                   </div>
 
                   {/* Compact Mon–Sun Pills Strip */}
-                  <div className="grid grid-cols-7 gap-1">
+                  <div className="grid grid-cols-7 gap-1.5">
                     {(split.days || []).map((d) => (
                       <div
                         key={d.dayOfWeek}
-                        className={`py-1 rounded-lg text-center border text-[10px] font-medium ${
+                        className={`py-1.5 rounded-lg text-center border font-mono text-[10px] font-bold uppercase ${
                           d.isRest
-                            ? 'bg-[#121212] border-[#2A2A2A] text-[#9CA3AF]/60'
-                            : 'bg-[#007BFF]/10 border-[#007BFF]/30 text-white'
+                            ? 'bg-[#0C0D12] border-[#1F222C] text-[#525866]'
+                            : DAY_BADGE_STYLES[d.dayOfWeek] ||
+                              'bg-[#222633] border-[#34394B] text-white'
                         }`}
                         title={`${d.dayOfWeek}: ${
                           d.isRest ? 'Rest' : d.label
                         }`}
                       >
-                        {d.dayOfWeek.slice(0, 2)}
+                        {d.dayOfWeek.slice(0, 3)}
                       </div>
                     ))}
                   </div>
@@ -611,13 +651,14 @@ export default function SplitTemplates() {
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleSetActive(split)}
-                        className="px-3 py-1.5 rounded-xl bg-[#007BFF] hover:bg-[#0069D9] text-xs font-semibold text-white transition-colors disabled:opacity-50"
+                        className="min-h-[38px] px-3.5 rounded-xl bg-pxs-accent hover:brightness-110 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(var(--pxs-accent-rgb),0.26),inset_0_1px_0_rgba(255,255,255,0.2)] active:scale-[0.98] transition disabled:opacity-50"
                       >
                         Set Active
                       </button>
                     ) : (
-                      <span className="text-xs text-[#007BFF] font-medium">
-                        Currently Active
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#34D399]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#34D399]" />
+                        Active Program
                       </span>
                     )}
 
@@ -627,10 +668,10 @@ export default function SplitTemplates() {
                           type="button"
                           disabled={isBusy}
                           onClick={() => setManagingWeekSplit(split)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#121212] border border-[#2A2A2A] text-[11px] font-medium text-white hover:border-[#007BFF]/60 transition-colors"
+                          className="inline-flex h-9 items-center gap-1.5 px-3 rounded-xl bg-[#1E2028] hover:bg-[#252834] border border-[#2C303D] hover:border-[#3A3F50] pxs-sheen text-xs font-semibold text-white active:scale-[0.96] transition"
                           title="Manage mesocycle week"
                         >
-                          <SlidersHorizontal className="w-3 h-3 text-[#007BFF]" />
+                          <SlidersHorizontal className="w-3.5 h-3.5 text-[#F59E0B]" />
                           <span>Week</span>
                         </button>
                       )}
@@ -641,7 +682,7 @@ export default function SplitTemplates() {
                           setEditingSplit(split);
                           setIsEditorOpen(true);
                         }}
-                        className="p-2 rounded-xl bg-[#121212] border border-[#2A2A2A] text-[#9CA3AF] hover:text-white transition-colors"
+                        className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1E2028] hover:bg-[#252834] border border-[#2C303D] hover:border-[#3A3F50] pxs-sheen text-[#9CA3AF] hover:text-white active:scale-[0.96] transition"
                         title="Edit split"
                         aria-label={`Edit ${split.name}`}
                       >
@@ -651,7 +692,7 @@ export default function SplitTemplates() {
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleDuplicate(split)}
-                        className="p-2 rounded-xl bg-[#121212] border border-[#2A2A2A] text-[#9CA3AF] hover:text-white transition-colors"
+                        className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1E2028] hover:bg-[#252834] border border-[#2C303D] hover:border-[#3A3F50] pxs-sheen text-[#9CA3AF] hover:text-white active:scale-[0.96] transition"
                         title="Duplicate split"
                         aria-label={`Duplicate ${split.name}`}
                       >
@@ -661,7 +702,7 @@ export default function SplitTemplates() {
                         type="button"
                         disabled={isBusy}
                         onClick={() => setConfirmDeleteSplit(split)}
-                        className="p-2 rounded-xl bg-[#121212] border border-[#2A2A2A] text-[#9CA3AF] hover:text-red-400 hover:border-red-500/40 transition-colors"
+                        className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1E2028] hover:bg-[#EF4444]/12 border border-[#2C303D] hover:border-[#EF4444]/40 pxs-sheen text-[#9CA3AF] hover:text-[#EF4444] active:scale-[0.96] transition"
                         title="Delete split"
                         aria-label={`Delete ${split.name}`}
                       >
@@ -673,44 +714,54 @@ export default function SplitTemplates() {
 
                 {/* Expanded Mon–Sun Day Breakdown */}
                 {isExpanded && (
-                  <div className="border-t border-[#2A2A2A] divide-y divide-[#2A2A2A] bg-[#161616]">
+                  <div className="border-t border-[#22252F] divide-y divide-[#20232D] bg-[#0F1015]">
                     {(split.days || []).map((day) => (
-                      <div key={day.dayOfWeek} className="px-4 py-3 space-y-2">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
+                      <div key={day.dayOfWeek} className="px-4 py-3 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
                             <span
-                              className={`w-9 text-center py-0.5 rounded-md text-[11px] font-bold ${
+                              className={`w-10 text-center py-0.5 rounded-md border font-mono text-[10px] font-bold uppercase shrink-0 ${
                                 day.isRest
-                                  ? 'bg-[#2A2A2A] text-[#9CA3AF]'
-                                  : 'bg-[#007BFF]/15 text-[#007BFF]'
+                                  ? 'bg-[#12141B] border-[#22252F] text-[#6B7280]'
+                                  : DAY_BADGE_STYLES[day.dayOfWeek] ||
+                                    'bg-[#222633] border-[#34394B] text-white'
                               }`}
                             >
                               {day.dayOfWeek}
                             </span>
-                            <span className="text-xs font-semibold text-white">
+                            <span
+                              className={`text-sm font-bold tracking-tight truncate ${
+                                day.isRest ? 'text-[#6B7280]' : 'text-white'
+                              }`}
+                            >
                               {day.isRest ? 'Rest Day' : day.label}
                             </span>
                           </div>
                           {!day.isRest && (
-                            <span className="text-[11px] text-[#9CA3AF]">
-                              {day.exercises?.length || 0} exercises
+                            <span className="shrink-0 rounded-md bg-[#181B23] border border-[#262934] px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-[#9CA3AF]">
+                              {day.exercises?.length || 0} EX
                             </span>
                           )}
                         </div>
 
                         {!day.isRest && day.exercises?.length > 0 && (
-                          <div className="pl-11 space-y-2">
+                          <div className="pl-2 space-y-2">
                             {day.exercises.map((ex, idx) => (
                               <div
                                 key={`${ex.name}-${idx}`}
-                                className="flex items-center justify-between gap-2"
+                                className="flex items-center justify-between gap-2.5"
                               >
-                                <MuscleBadge
-                                  muscleGroup={ex.muscleGroup}
-                                  exerciseName={ex.name}
-                                />
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <span className="w-5 shrink-0 font-mono text-[10px] font-bold tabular-nums text-[#6B7280] text-center">
+                                    {String(idx + 1).padStart(2, '0')}
+                                  </span>
+                                  <MuscleBadge
+                                    muscleGroup={ex.muscleGroup}
+                                    exerciseName={ex.name}
+                                  />
+                                </div>
                                 {ex.notes && (
-                                  <span className="text-[11px] text-[#9CA3AF] shrink-0">
+                                  <span className="font-mono text-[11px] text-[#9CA3AF] shrink-0">
                                     {ex.notes}
                                   </span>
                                 )}
@@ -747,31 +798,42 @@ export default function SplitTemplates() {
       {/* Delete Confirmation Modal */}
       {confirmDeleteSplit && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#060608]/80 backdrop-blur-md p-4"
           onClick={() => !busyId && setConfirmDeleteSplit(null)}
         >
           <div
-            className="w-full max-w-xs bg-[#1E1E1E] border border-[#2A2A2A] rounded-2xl p-5 space-y-4"
+            className="relative w-full max-w-xs overflow-hidden bg-gradient-to-b from-[#1A1C22] to-[#13141A] border border-[#282B36] pxs-sheen rounded-2xl p-5 space-y-4 shadow-[0_24px_64px_rgba(0,0,0,0.85)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="space-y-1">
-              <h3 className="text-base font-semibold text-white">
+            <div
+              className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+              style={{
+                background:
+                  'linear-gradient(90deg, transparent 0%, #EF4444 50%, transparent 100%)',
+                boxShadow: '0 0 12px rgba(239, 68, 68, 0.5)',
+              }}
+            />
+            <div className="space-y-1.5">
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#EF4444]">
+                Confirm Removal
+              </p>
+              <h3 className="text-base font-bold tracking-tight text-white">
                 Delete Split?
               </h3>
-              <p className="text-xs text-[#9CA3AF]">
+              <p className="text-xs text-[#9CA3AF] leading-relaxed">
                 Permanently remove{' '}
-                <span className="text-white font-medium">
+                <span className="text-white font-semibold">
                   {confirmDeleteSplit.name}
                 </span>
                 ? Past workout logs will not be affected.
               </p>
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5 pt-1">
               <button
                 type="button"
                 disabled={Boolean(busyId)}
                 onClick={() => setConfirmDeleteSplit(null)}
-                className="flex-1 py-2 rounded-xl bg-[#121212] border border-[#2A2A2A] text-xs font-medium text-[#9CA3AF] hover:text-white"
+                className="flex-1 min-h-[44px] rounded-xl bg-[#0F1015] hover:bg-[#1E2028] border border-[#282B36] hover:border-[#3A3F50] font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] hover:text-white active:scale-[0.98] transition"
               >
                 Cancel
               </button>
@@ -779,7 +841,7 @@ export default function SplitTemplates() {
                 type="button"
                 disabled={Boolean(busyId)}
                 onClick={handleConfirmDelete}
-                className="flex-1 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-semibold text-white disabled:opacity-60"
+                className="flex-1 min-h-[44px] rounded-xl bg-[#EF4444]/15 hover:bg-[#EF4444]/25 border border-[#EF4444]/40 text-xs font-semibold text-[#EF4444] active:scale-[0.98] transition disabled:opacity-50"
               >
                 {busyId ? 'Deleting...' : 'Delete'}
               </button>

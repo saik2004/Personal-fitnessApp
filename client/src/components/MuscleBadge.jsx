@@ -12,26 +12,26 @@ export default function MuscleBadge({
     <div className={`flex flex-col min-w-0 ${className}`}>
       <div className="flex items-center gap-2 min-w-0">
         <span
-          className="inline-flex items-center gap-[2.5px] shrink-0"
+          className="inline-flex items-center gap-[2px] shrink-0"
           aria-hidden="true"
         >
           <span
-            className={`w-[3px] rounded-full ${compact ? 'h-3' : 'h-3.5'}`}
+            className={`w-[2.5px] rounded-full ${compact ? 'h-2.5' : 'h-3'}`}
             style={{ backgroundColor: color }}
           />
           <span
-            className={`w-[3px] rounded-full ${compact ? 'h-3' : 'h-3.5'}`}
+            className={`w-[2.5px] rounded-full opacity-80 ${compact ? 'h-2.5' : 'h-3'}`}
             style={{ backgroundColor: color }}
           />
           <span
-            className={`w-[3px] rounded-full ${compact ? 'h-3' : 'h-3.5'}`}
+            className={`w-[2.5px] rounded-full opacity-55 ${compact ? 'h-2.5' : 'h-3'}`}
             style={{ backgroundColor: color }}
           />
         </span>
 
         <span
-          className={`font-semibold tracking-tight text-white truncate ${
-            compact ? 'text-xs' : 'text-sm'
+          className={`font-mono font-semibold uppercase tracking-[0.12em] text-white truncate leading-none ${
+            compact ? 'text-[10px]' : 'text-[11px]'
           }`}
         >
           {muscleGroup || 'General'}
@@ -40,8 +40,8 @@ export default function MuscleBadge({
 
       {exerciseName ? (
         <span
-          className={`text-gray-300 truncate ${
-            compact ? 'text-xs mt-0.5' : 'text-sm mt-0.5'
+          className={`font-medium tracking-tight text-[#D1D5DB] truncate ${
+            compact ? 'text-xs mt-1' : 'text-sm mt-1'
           }`}
         >
           {exerciseName}

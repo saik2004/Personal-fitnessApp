@@ -1,5 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
-import { X, Upload, Video, Ban, Clock, Loader2, Film } from 'lucide-react';
+import {
+  X,
+  Upload,
+  Video,
+  Ban,
+  Clock,
+  Loader2,
+  Film,
+  Dumbbell,
+} from 'lucide-react';
 import api from '../../api/axios';
 import { MUSCLE_COLORS } from '../../config/muscleColors';
 
@@ -168,32 +177,60 @@ export default function ExerciseModal({ isOpen, onClose, exercise, onSaved }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#060608]/80 backdrop-blur-md p-0 sm:p-4"
       onClick={() => !isSubmitting && onClose()}
     >
       <div
-        className="w-full max-w-md bg-[#1E1E1E] border border-[#2A2A2A] rounded-t-2xl sm:rounded-2xl max-h-[90vh] overflow-y-auto shadow-2xl"
+        className="relative flex w-full max-w-md max-h-[90vh] flex-col overflow-hidden rounded-t-3xl sm:rounded-2xl bg-gradient-to-b from-[#1A1C22] to-[#13141A] border border-[#282B36] pxs-sheen shadow-[0_24px_64px_rgba(0,0,0,0.85)] pb-safe"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Top Accent Telemetry Rail */}
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[2px]"
+          style={{
+            background:
+              'linear-gradient(90deg, transparent 0%, var(--pxs-accent) 50%, transparent 100%)',
+            boxShadow: '0 0 14px rgba(var(--pxs-accent-rgb), 0.6)',
+          }}
+        />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-[radial-gradient(rgba(255,255,255,0.045)_1px,transparent_1px)] [background-size:14px_14px] [mask-image:linear-gradient(to_bottom,black,transparent)]" />
+        <div
+          className="pointer-events-none absolute -top-12 -left-10 h-32 w-32 rounded-full opacity-[0.18] blur-3xl"
+          style={{ backgroundColor: 'var(--pxs-accent)' }}
+        />
+
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#2A2A2A] sticky top-0 bg-[#1E1E1E] z-10">
-          <h2 className="text-base font-semibold text-white">
-            {isEditing ? 'Edit Exercise' : 'Add Exercise'}
-          </h2>
+        <div className="relative z-[1] flex items-center justify-between gap-3 px-5 py-4 border-b border-[#252833] shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-pxs-accent/15 border border-pxs-accent/35 pxs-sheen text-pxs-accent">
+              <Dumbbell className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-pxs-accent">
+                {isEditing ? 'Update Entry' : 'New Entry'}
+              </p>
+              <h2 className="text-base font-bold tracking-tight text-white leading-tight">
+                {isEditing ? 'Edit Exercise' : 'Add Exercise'}
+              </h2>
+            </div>
+          </div>
           <button
             type="button"
             disabled={isSubmitting}
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[#9CA3AF] hover:text-white hover:bg-[#2A2A2A] transition-colors disabled:opacity-50"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1E2028] hover:bg-[#242732] border border-[#2C303D] hover:border-[#3A3F50] pxs-sheen text-[#9CA3AF] hover:text-white active:scale-[0.98] transition disabled:opacity-50"
             aria-label="Close modal"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-5">
+        <form
+          onSubmit={handleSubmit}
+          className="relative z-[1] flex-1 overflow-y-auto no-scrollbar p-5 space-y-5"
+        >
           {error && (
-            <div className="px-3.5 py-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs">
+            <div className="px-3.5 py-2.5 rounded-xl bg-[#EF4444]/10 border border-[#EF4444]/30 text-[#EF4444] text-xs">
               {error}
             </div>
           )}
@@ -202,7 +239,7 @@ export default function ExerciseModal({ isOpen, onClose, exercise, onSaved }) {
           <div>
             <label
               htmlFor="exercise-name"
-              className="block text-xs font-medium text-[#9CA3AF] mb-1.5"
+              className="block font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9CA3AF] mb-2"
             >
               Exercise Name
             </label>
@@ -213,30 +250,30 @@ export default function ExerciseModal({ isOpen, onClose, exercise, onSaved }) {
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g., Incline Dumbbell Press"
               disabled={isSubmitting}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#121212] border border-[#2A2A2A] text-sm text-white placeholder-[#9CA3AF]/60 focus:outline-none focus:border-[#007BFF] transition-colors"
+              className="min-h-[44px] w-full px-3.5 py-2.5 rounded-xl bg-[#0F1015] border border-[#262934] text-sm text-white placeholder-[#6B7280] focus:outline-none focus:border-pxs-accent transition"
               autoFocus
             />
           </div>
 
           {/* Muscle Group Selector */}
           <div>
-            <label className="block text-xs font-medium text-[#9CA3AF] mb-2">
+            <label className="block font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9CA3AF] mb-2">
               Muscle Group
             </label>
             <div className="grid grid-cols-3 gap-2">
               {MUSCLE_GROUPS.map((group) => {
                 const isSelected = muscleGroup === group;
-                const color = MUSCLE_COLORS?.[group] || '#007BFF';
+                const color = MUSCLE_COLORS?.[group] || 'var(--pxs-accent)';
                 return (
                   <button
                     key={group}
                     type="button"
                     disabled={isSubmitting}
                     onClick={() => setMuscleGroup(group)}
-                    className={`flex items-center justify-center gap-2 px-3 py-2 rounded-xl border text-xs font-medium transition-all ${
+                    className={`flex min-h-[44px] items-center justify-center gap-2 px-3 rounded-xl border text-xs font-semibold active:scale-[0.97] transition ${
                       isSelected
-                        ? 'bg-[#007BFF]/15 border-[#007BFF] text-white'
-                        : 'bg-[#121212] border-[#2A2A2A] text-[#9CA3AF] hover:text-white'
+                        ? 'bg-pxs-accent/15 border-pxs-accent/50 text-white shadow-[0_0_14px_rgba(var(--pxs-accent-rgb),0.14)]'
+                        : 'bg-[#1E2028] border-[#2C303D] text-[#9CA3AF] hover:border-[#3A3F50] hover:text-white'
                     }`}
                   >
                     <span
@@ -252,10 +289,10 @@ export default function ExerciseModal({ isOpen, onClose, exercise, onSaved }) {
 
           {/* Video Source Toggle */}
           <div>
-            <label className="block text-xs font-medium text-[#9CA3AF] mb-2">
+            <label className="block font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9CA3AF] mb-2">
               Form Video Source
             </label>
-            <div className="grid grid-cols-3 gap-2 bg-[#121212] p-1 rounded-xl border border-[#2A2A2A]">
+            <div className="grid grid-cols-3 gap-1.5 bg-[#0F1015] p-1 rounded-xl border border-[#252833]">
               {VIDEO_SOURCES.map(({ id, label, icon: Icon }) => {
                 const active = videoType === id;
                 return (
@@ -267,9 +304,9 @@ export default function ExerciseModal({ isOpen, onClose, exercise, onSaved }) {
                       setVideoType(id);
                       setError('');
                     }}
-                    className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-medium transition-colors ${
+                    className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg text-xs font-semibold active:scale-[0.97] transition ${
                       active
-                        ? 'bg-[#007BFF] text-white'
+                        ? 'bg-pxs-accent text-white shadow-[0_4px_12px_rgba(var(--pxs-accent-rgb),0.28)]'
                         : 'text-[#9CA3AF] hover:text-white'
                     }`}
                   >
@@ -295,10 +332,12 @@ export default function ExerciseModal({ isOpen, onClose, exercise, onSaved }) {
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => fileInputRef.current?.click()}
-                  className="w-full flex flex-col items-center justify-center gap-1.5 px-4 py-4 rounded-xl bg-[#121212] border border-dashed border-[#2A2A2A] hover:border-[#007BFF] transition-colors text-center"
+                  className="w-full flex flex-col items-center justify-center gap-1.5 px-4 py-4 rounded-xl bg-[#0F1015] border border-dashed border-[#2E3240] hover:border-pxs-accent/55 hover:bg-pxs-accent/[0.05] active:scale-[0.99] transition text-center"
                 >
-                  <Film className="w-5 h-5 text-[#007BFF]" />
-                  <span className="text-xs font-medium text-white">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-pxs-accent/14 border border-pxs-accent/30 text-pxs-accent mb-0.5">
+                    <Film className="w-5 h-5" />
+                  </div>
+                  <span className="max-w-full truncate text-xs font-semibold text-white">
                     {videoFile
                       ? videoFile.name
                       : isEditing &&
@@ -307,7 +346,7 @@ export default function ExerciseModal({ isOpen, onClose, exercise, onSaved }) {
                       ? 'Replace existing uploaded video'
                       : 'Tap to select video file'}
                   </span>
-                  <span className="text-[11px] text-[#9CA3AF]">
+                  <span className="font-mono text-[10px] tabular-nums text-[#9CA3AF]">
                     {videoFile
                       ? `${(videoFile.size / (1024 * 1024)).toFixed(1)} MB`
                       : 'MP4, MOV, WebM — auto-compressed on Cloudinary'}
@@ -325,7 +364,7 @@ export default function ExerciseModal({ isOpen, onClose, exercise, onSaved }) {
                   onChange={(e) => setVideoUrl(e.target.value)}
                   placeholder="https://youtube.com/watch?v=... or youtu.be/..."
                   disabled={isSubmitting}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#121212] border border-[#2A2A2A] text-sm text-white placeholder-[#9CA3AF]/60 focus:outline-none focus:border-[#007BFF] transition-colors"
+                  className="min-h-[44px] w-full px-3.5 py-2.5 rounded-xl bg-[#0F1015] border border-[#262934] text-sm text-white placeholder-[#6B7280] focus:outline-none focus:border-pxs-accent transition"
                 />
               </div>
             )}
@@ -333,16 +372,16 @@ export default function ExerciseModal({ isOpen, onClose, exercise, onSaved }) {
 
           {/* Optional Default Rest Seconds */}
           <div>
-            <div className="flex items-center justify-between mb-1.5">
+            <div className="flex items-center justify-between mb-2">
               <label
                 htmlFor="default-rest"
-                className="flex items-center gap-1.5 text-xs font-medium text-[#9CA3AF]"
+                className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9CA3AF]"
               >
-                <Clock className="w-3.5 h-3.5" />
-                <span>Default Rest (seconds, optional)</span>
+                <Clock className="w-3.5 h-3.5 text-[#6B7280]" />
+                <span>Default Rest (sec, optional)</span>
               </label>
               {restPreview && (
-                <span className="text-[11px] font-medium text-[#007BFF]">
+                <span className="rounded-md bg-pxs-accent/14 border border-pxs-accent/35 px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-pxs-accent">
                   {restPreview}
                 </span>
               )}
@@ -357,25 +396,27 @@ export default function ExerciseModal({ isOpen, onClose, exercise, onSaved }) {
               onChange={(e) => setDefaultRestSeconds(e.target.value)}
               placeholder="e.g., 120"
               disabled={isSubmitting}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#121212] border border-[#2A2A2A] text-sm text-white placeholder-[#9CA3AF]/60 focus:outline-none focus:border-[#007BFF] transition-colors"
+              className="min-h-[44px] w-full px-3.5 py-2.5 rounded-xl bg-[#0F1015] border border-[#262934] font-mono text-sm font-semibold tabular-nums text-white placeholder-[#6B7280] focus:outline-none focus:border-pxs-accent transition"
             />
           </div>
 
           {/* Upload Loading Indicator */}
           {isSubmitting && videoType === 'cloudinary' && videoFile && (
-            <div className="p-3 rounded-xl bg-[#121212] border border-[#2A2A2A] space-y-2">
+            <div className="p-3.5 rounded-xl bg-[#0F1015] border border-[#252833] space-y-2.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="flex items-center gap-2 text-white">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#007BFF]" />
+                <span className="flex items-center gap-2 font-medium text-white">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-pxs-accent" />
                   {uploadProgress < 100
                     ? 'Uploading video...'
                     : 'Processing on Cloudinary...'}
                 </span>
-                <span className="text-[#9CA3AF]">{uploadProgress}%</span>
+                <span className="font-mono text-[11px] font-semibold tabular-nums text-pxs-accent">
+                  {uploadProgress}%
+                </span>
               </div>
-              <div className="w-full h-1.5 bg-[#2A2A2A] rounded-full overflow-hidden">
+              <div className="w-full h-1.5 bg-[#1E2028] rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-[#007BFF] transition-all duration-200"
+                  className="h-full bg-pxs-accent rounded-full shadow-[0_0_10px_rgba(var(--pxs-accent-rgb),0.55)] transition-all duration-200"
                   style={{ width: `${Math.max(uploadProgress, 8)}%` }}
                 />
               </div>
@@ -383,19 +424,19 @@ export default function ExerciseModal({ isOpen, onClose, exercise, onSaved }) {
           )}
 
           {/* Actions */}
-          <div className="flex items-center gap-3 pt-1">
+          <div className="flex items-center gap-2.5 pt-1 pb-1 sm:pb-0">
             <button
               type="button"
               disabled={isSubmitting}
               onClick={onClose}
-              className="flex-1 py-2.5 rounded-xl bg-[#121212] border border-[#2A2A2A] text-sm font-medium text-[#9CA3AF] hover:text-white transition-colors disabled:opacity-50"
+              className="flex-1 min-h-[48px] rounded-xl bg-[#0F1015] hover:bg-[#1E2028] border border-[#282B36] hover:border-[#3A3F50] font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] hover:text-white active:scale-[0.98] transition disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#007BFF] hover:bg-[#0069D9] text-sm font-semibold text-white transition-colors disabled:opacity-60"
+              className="flex-1 min-h-[48px] flex items-center justify-center gap-2 rounded-xl bg-pxs-accent hover:brightness-110 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(var(--pxs-accent-rgb),0.28),inset_0_1px_0_rgba(255,255,255,0.2)] active:scale-[0.98] transition disabled:opacity-60"
             >
               {isSubmitting ? (
                 <>

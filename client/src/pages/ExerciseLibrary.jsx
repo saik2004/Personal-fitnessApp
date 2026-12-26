@@ -128,16 +128,16 @@ export default function ExerciseLibrary() {
   };
 
   return (
-    <div className="min-h-screen bg-[#121212] text-white pb-28">
+    <div className="min-h-dvh bg-[#060608] text-white pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]">
       {/* Sticky Header + Search + Filter Chips */}
-      <div className="sticky top-0 z-20 bg-[#121212]/95 backdrop-blur-md border-b border-[#2A2A2A]">
+      <div className="sticky top-0 z-20 bg-[#060608]/85 backdrop-blur-md border-b border-[#22252F]">
         <div className="max-w-lg mx-auto px-4 pt-4 pb-3 space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <div>
-              <h1 className="text-xl font-bold tracking-tight text-white">
+              <h1 className="text-xl font-extrabold tracking-tight text-white leading-tight">
                 Exercise Library
               </h1>
-              <p className="text-xs text-[#9CA3AF]">
+              <p className="mt-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] tabular-nums text-[#9CA3AF]">
                 {exercises.length}{' '}
                 {exercises.length === 1 ? 'exercise' : 'exercises'} saved
               </p>
@@ -148,7 +148,7 @@ export default function ExerciseLibrary() {
                 setEditingExercise(null);
                 setIsModalOpen(true);
               }}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#007BFF] hover:bg-[#0069D9] text-xs font-semibold text-white transition-colors"
+              className="flex h-10 items-center gap-1.5 px-3.5 rounded-xl bg-pxs-accent hover:brightness-110 text-xs font-semibold text-white shadow-[0_6px_20px_rgba(var(--pxs-accent-rgb),0.28),inset_0_1px_0_rgba(255,255,255,0.2)] active:scale-[0.98] transition"
             >
               <Plus className="w-4 h-4" />
               <span>Add</span>
@@ -157,19 +157,19 @@ export default function ExerciseLibrary() {
 
           {/* Search Bar */}
           <div className="relative">
-            <Search className="w-4 h-4 text-[#9CA3AF] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#6B7280] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search exercises..."
-              className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-[#1E1E1E] border border-[#2A2A2A] text-sm text-white placeholder-[#9CA3AF] focus:outline-none focus:border-[#007BFF] transition-colors"
+              className="min-h-[44px] w-full pl-10 pr-10 rounded-xl bg-[#0F1015] border border-[#262934] text-sm text-white placeholder-[#6B7280] focus:outline-none focus:border-pxs-accent transition"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9CA3AF] hover:text-white"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-lg text-[#9CA3AF] hover:bg-[#1E2028] hover:text-white transition"
                 aria-label="Clear search"
               >
                 <X className="w-4 h-4" />
@@ -178,7 +178,7 @@ export default function ExerciseLibrary() {
           </div>
 
           {/* Horizontally Scrollable Muscle Filter Chips */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-4 px-4">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 -mx-4 px-4 no-scrollbar">
             {FILTER_CHIPS.map((chip) => {
               const active = selectedMuscle === chip;
               const dotColor = chip !== 'All' ? MUSCLE_COLORS?.[chip] : null;
@@ -187,18 +187,16 @@ export default function ExerciseLibrary() {
                   key={chip}
                   type="button"
                   onClick={() => setSelectedMuscle(chip)}
-                  className={`shrink-0 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                  className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full font-mono text-[10px] font-semibold uppercase tracking-[0.1em] border active:scale-[0.96] transition ${
                     active
-                      ? 'bg-[#007BFF] border-[#007BFF] text-white'
-                      : 'bg-[#1E1E1E] border-[#2A2A2A] text-[#9CA3AF] hover:text-white'
+                      ? 'bg-pxs-accent/18 border-pxs-accent/55 text-white shadow-[0_0_14px_rgba(var(--pxs-accent-rgb),0.16)]'
+                      : 'bg-[#171920] border-[#252833] text-[#9CA3AF] hover:border-[#34394A] hover:text-white'
                   }`}
                 >
                   {dotColor && (
                     <span
                       className="w-2 h-2 rounded-full"
-                      style={{
-                        backgroundColor: active ? '#FFFFFF' : dotColor,
-                      }}
+                      style={{ backgroundColor: dotColor }}
                     />
                   )}
                   <span>{chip}</span>
@@ -212,15 +210,15 @@ export default function ExerciseLibrary() {
       {/* Main Content */}
       <div className="max-w-lg mx-auto px-4 pt-2">
         {error && (
-          <div className="mt-3 p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs text-red-400">
+          <div className="mt-3 p-3.5 rounded-xl bg-[#EF4444]/10 border border-[#EF4444]/30 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs text-[#EF4444]">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
             <button
               type="button"
               onClick={fetchExercises}
-              className="text-xs font-semibold text-white px-2.5 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/30"
+              className="shrink-0 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-white px-3 py-1.5 rounded-lg bg-[#EF4444]/20 hover:bg-[#EF4444]/30 active:scale-[0.96] transition"
             >
               Retry
             </button>
@@ -232,12 +230,19 @@ export default function ExerciseLibrary() {
             <AppLoader />
           </div>
         ) : filteredExercises.length === 0 ? (
-          <div className="py-16 text-center space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-[#1E1E1E] border border-[#2A2A2A] flex items-center justify-center mx-auto">
-              <Dumbbell className="w-6 h-6 text-[#9CA3AF]" />
+          <div className="mt-6 relative overflow-hidden rounded-2xl bg-gradient-to-b from-[#1A1C22] to-[#13141A] border border-[#282B36] pxs-sheen p-6 text-center space-y-4 shadow-[0_14px_36px_rgba(0,0,0,0.45)]">
+            <div
+              className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+              style={{
+                background:
+                  'linear-gradient(90deg, transparent 0%, var(--pxs-accent) 50%, transparent 100%)',
+              }}
+            />
+            <div className="w-12 h-12 rounded-xl bg-pxs-accent/14 border border-pxs-accent/35 pxs-sheen text-pxs-accent flex items-center justify-center mx-auto">
+              <Dumbbell className="w-6 h-6" />
             </div>
             <div className="space-y-1">
-              <p className="text-sm font-medium text-white">
+              <p className="text-base font-bold tracking-tight text-white">
                 {exercises.length === 0
                   ? 'No exercises yet'
                   : 'No matching exercises'}
@@ -255,7 +260,7 @@ export default function ExerciseLibrary() {
                   setEditingExercise(null);
                   setIsModalOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#007BFF] text-xs font-semibold text-white"
+                className="inline-flex min-h-[44px] items-center gap-1.5 px-4 rounded-xl bg-pxs-accent hover:brightness-110 text-xs font-semibold text-white shadow-[0_8px_24px_rgba(var(--pxs-accent-rgb),0.28),inset_0_1px_0_rgba(255,255,255,0.2)] active:scale-[0.98] transition"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add First Exercise</span>
@@ -263,7 +268,7 @@ export default function ExerciseLibrary() {
             )}
           </div>
         ) : (
-          <div className="divide-y divide-[#2A2A2A]">
+          <div className="divide-y divide-[#22252F]">
             {filteredExercises.map((ex) => {
               const hasVideo = ex.videoType !== 'none' && Boolean(ex.videoUrl);
               const restLabel = formatRestLabel(ex.defaultRestSeconds);
@@ -279,8 +284,8 @@ export default function ExerciseLibrary() {
                       exerciseName={ex.name}
                     />
                     {restLabel && (
-                      <div className="mt-1 inline-flex items-center gap-1 text-[11px] text-[#9CA3AF]">
-                        <Clock className="w-3 h-3" />
+                      <div className="mt-1.5 inline-flex items-center gap-1 rounded-md bg-[#171920] border border-[#252833] px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-[#9CA3AF]">
+                        <Clock className="w-3 h-3 text-[#6B7280]" />
                         <span>Rest {restLabel}</span>
                       </div>
                     )}
@@ -292,7 +297,7 @@ export default function ExerciseLibrary() {
                       <button
                         type="button"
                         onClick={() => handleOpenVideo(ex)}
-                        className="w-9 h-9 rounded-xl bg-[#007BFF]/15 border border-[#007BFF]/40 text-[#007BFF] hover:bg-[#007BFF] hover:text-white flex items-center justify-center transition-colors"
+                        className="w-10 h-10 rounded-xl bg-pxs-accent/14 border border-pxs-accent/40 pxs-sheen text-pxs-accent hover:bg-pxs-accent hover:text-white flex items-center justify-center active:scale-[0.96] transition"
                         aria-label={`Play video for ${ex.name}`}
                         title="Watch form video"
                       >
@@ -306,7 +311,7 @@ export default function ExerciseLibrary() {
                         setEditingExercise(ex);
                         setIsModalOpen(true);
                       }}
-                      className="w-9 h-9 rounded-xl bg-[#1E1E1E] border border-[#2A2A2A] text-[#9CA3AF] hover:text-white hover:border-[#3A3A3A] flex items-center justify-center transition-colors"
+                      className="w-10 h-10 rounded-xl bg-[#171920] border border-[#252833] pxs-sheen text-[#9CA3AF] hover:text-white hover:border-[#34394A] hover:bg-[#1E212B] flex items-center justify-center active:scale-[0.96] transition"
                       aria-label={`Edit ${ex.name}`}
                     >
                       <Pencil className="w-4 h-4" />
@@ -315,7 +320,7 @@ export default function ExerciseLibrary() {
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteEx(ex)}
-                      className="w-9 h-9 rounded-xl bg-[#1E1E1E] border border-[#2A2A2A] text-[#9CA3AF] hover:text-red-400 hover:border-red-500/40 flex items-center justify-center transition-colors"
+                      className="w-10 h-10 rounded-xl bg-[#171920] border border-[#252833] pxs-sheen text-[#9CA3AF] hover:text-[#EF4444] hover:border-[#EF4444]/40 hover:bg-[#EF4444]/10 flex items-center justify-center active:scale-[0.96] transition"
                       aria-label={`Delete ${ex.name}`}
                     >
                       <Trash2 className="w-4 h-4" />
@@ -339,31 +344,42 @@ export default function ExerciseLibrary() {
       {/* Delete Confirmation Dialog */}
       {confirmDeleteEx && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#060608]/80 backdrop-blur-md p-4"
           onClick={() => !deletingId && setConfirmDeleteEx(null)}
         >
           <div
-            className="w-full max-w-xs bg-[#1E1E1E] border border-[#2A2A2A] rounded-2xl p-5 space-y-4"
+            className="relative w-full max-w-xs overflow-hidden bg-gradient-to-b from-[#1A1C22] to-[#13141A] border border-[#282B36] pxs-sheen rounded-2xl p-5 space-y-4 shadow-[0_24px_64px_rgba(0,0,0,0.85)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="space-y-1">
-              <h3 className="text-base font-semibold text-white">
+            <div
+              className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+              style={{
+                background:
+                  'linear-gradient(90deg, transparent 0%, #EF4444 50%, transparent 100%)',
+                boxShadow: '0 0 12px rgba(239, 68, 68, 0.5)',
+              }}
+            />
+            <div className="space-y-1.5">
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#EF4444]">
+                Confirm Removal
+              </p>
+              <h3 className="text-base font-bold tracking-tight text-white">
                 Delete Exercise?
               </h3>
-              <p className="text-xs text-[#9CA3AF]">
+              <p className="text-xs text-[#9CA3AF] leading-relaxed">
                 Remove{' '}
-                <span className="text-white font-medium">
+                <span className="text-white font-semibold">
                   {confirmDeleteEx.name}
                 </span>{' '}
                 from your library? Existing workout history will remain intact.
               </p>
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5 pt-1">
               <button
                 type="button"
                 disabled={Boolean(deletingId)}
                 onClick={() => setConfirmDeleteEx(null)}
-                className="flex-1 py-2 rounded-xl bg-[#121212] border border-[#2A2A2A] text-xs font-medium text-[#9CA3AF] hover:text-white"
+                className="flex-1 min-h-[44px] rounded-xl bg-[#0F1015] hover:bg-[#1E2028] border border-[#282B36] hover:border-[#3A3F50] font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] hover:text-white active:scale-[0.98] transition"
               >
                 Cancel
               </button>
@@ -371,7 +387,7 @@ export default function ExerciseLibrary() {
                 type="button"
                 disabled={Boolean(deletingId)}
                 onClick={handleConfirmDelete}
-                className="flex-1 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-semibold text-white disabled:opacity-60"
+                className="flex-1 min-h-[44px] rounded-xl bg-[#EF4444]/15 hover:bg-[#EF4444]/25 border border-[#EF4444]/40 text-xs font-semibold text-[#EF4444] active:scale-[0.98] transition disabled:opacity-50"
               >
                 {deletingId ? 'Deleting...' : 'Delete'}
               </button>

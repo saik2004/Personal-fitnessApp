@@ -1,2 +1,99 @@
 @import "tailwindcss";
 
+:root {
+  /* ==========================================================================
+     PXS PRIMARY ACCENT — Toggle 1 line below to switch Cobalt <-> Crimson
+     ========================================================================== */
+  --pxs-accent: #2f81f7; /* PXS Cobalt (Active) */
+  /* --pxs-accent: #F43F5E; */ /* Kinetic Crimson */
+
+  /* RGB channel mirror for any raw rgba()/rgb() usage */
+  --pxs-accent-rgb: 47 129 247; /* PXS Cobalt RGB */
+  /* --pxs-accent-rgb: 244 63 94; */ /* Kinetic Crimson RGB */
+
+  /* Telemetry Dark Surfaces & Hairlines */
+  --pxs-canvas: #060608;
+  --pxs-surface: #0f1014;
+  --pxs-elevated: #171920;
+  --pxs-border: #22252f;
+
+  /* Semantic Accents */
+  --pxs-emerald: #34d399;
+  --pxs-amber: #f59e0b;
+  --pxs-crimson: #ef4444;
+}
+
+@theme inline {
+  --font-sans:
+    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono:
+    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    monospace;
+
+  --color-pxs-canvas: #060608;
+  --color-pxs-surface: #0f1014;
+  --color-pxs-elevated: #171920;
+  --color-pxs-border: #22252f;
+  --color-pxs-accent: var(--pxs-accent);
+  --color-pxs-emerald: #34d399;
+  --color-pxs-amber: #f59e0b;
+  --color-pxs-crimson: #ef4444;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: #060608;
+    color: #ffffff;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: hidden;
+  }
+
+  body {
+    background-color: #060608;
+    color: #ffffff;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  html,
+  body {
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* Legacy Edge */
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Chromium Edge */
+  }
+
+  /* Prevent iOS zoom & enforce clean numeric alignment on inputs */
+  input[type="number"] {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pxs-sheen {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}

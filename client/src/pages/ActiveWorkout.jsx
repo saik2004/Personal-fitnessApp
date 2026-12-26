@@ -953,69 +953,95 @@ export default function ActiveWorkout() {
     setCurrentIndex((prev) => Math.min(totalCards - 1, prev + 1));
 
   if (loading) {
-    return <AppLoader message="Loading your workout..." />;
+    return (
+      <div className="min-h-dvh bg-[#060608] flex items-center justify-center">
+        <AppLoader message="Loading your workout..." />
+      </div>
+    );
   }
 
   if (emptyState) {
     return (
-      <div className="min-h-screen bg-[#121212] px-4 pt-6 pb-28 text-white">
-        <button
-          type="button"
-          onClick={() => navigate("/")}
-          className="mb-6 inline-flex items-center gap-1.5 text-sm text-[#9CA3AF] hover:text-white"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          <span>Back to Home</span>
-        </button>
+      <div className="min-h-dvh bg-[#060608] px-4 pt-5 pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] text-white">
+        <div className="mx-auto max-w-md">
+          <button
+            type="button"
+            onClick={() => navigate("/")}
+            className="mb-6 inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#171920] hover:bg-[#1E212B] border border-[#252833] hover:border-[#34394A] pxs-sheen px-3.5 text-xs font-semibold text-[#D1D5DB] hover:text-white active:scale-[0.98] transition"
+          >
+            <ArrowLeft className="h-4 w-4 text-[#9CA3AF]" />
+            <span>Back to Home</span>
+          </button>
 
-        <div className="mx-auto max-w-md rounded-2xl bg-[#1E1E1E] border border-[#2A2A2A] p-6 text-center space-y-4">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#007BFF]/15 text-[#007BFF]">
-            {emptyState === "no-split" ? (
-              <Dumbbell className="h-6 w-6" />
-            ) : (
-              <Calendar className="h-6 w-6" />
-            )}
-          </div>
-          <h1 className="text-lg font-bold">
-            {emptyState === "no-split"
-              ? "No Active Split Found"
-              : "Today Is a Rest Day"}
-          </h1>
-          <p className="text-xs text-[#9CA3AF]">
-            {emptyState === "no-split"
-              ? "Create and activate a weekly split template to start guided workouts, or add exercises manually."
-              : "Recovery builds muscle. You can return home to pick any split day or start a freestyle session below."}
-          </p>
-
-          <div className="flex flex-col gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={() => {
-                setSessionMeta({
-                  splitId: activeSplit?._id || null,
-                  dayKey: "freestyle",
-                  splitDayLabel: "Freestyle Workout",
-                  startedAt: Date.now(),
-                });
-                openSwapOrAdd("add", null);
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-[#1A1C22] to-[#13141A] border border-[#282B36] pxs-sheen p-6 text-center space-y-4 shadow-[0_14px_36px_rgba(0,0,0,0.5)]">
+            <div
+              className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[2px]"
+              style={{
+                background:
+                  "linear-gradient(90deg, transparent 0%, var(--pxs-accent) 50%, transparent 100%)",
+                boxShadow: "0 0 14px rgba(var(--pxs-accent-rgb), 0.6)",
               }}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#007BFF] py-3 text-sm font-semibold text-white hover:bg-[#0069D9]"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Start Freestyle Session</span>
-            </button>
+            />
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-[radial-gradient(rgba(255,255,255,0.045)_1px,transparent_1px)] [background-size:14px_14px] [mask-image:linear-gradient(to_bottom,black,transparent)]" />
+            <div
+              className="pointer-events-none absolute -top-14 left-1/2 -translate-x-1/2 h-32 w-32 rounded-full opacity-[0.18] blur-3xl"
+              style={{ backgroundColor: "var(--pxs-accent)" }}
+            />
 
-            <button
-              type="button"
-              onClick={() =>
-                navigate(emptyState === "no-split" ? "/splits" : "/")
-              }
-              className="w-full rounded-xl border border-[#2A2A2A] bg-[#121212] py-3 text-xs font-semibold text-[#9CA3AF] hover:text-white"
-            >
-              {emptyState === "no-split"
-                ? "Go to Split Templates"
-                : "Return to Home"}
-            </button>
+            <div className="relative z-[1] mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-pxs-accent/15 border border-pxs-accent/35 pxs-sheen text-pxs-accent shadow-[0_0_18px_rgba(var(--pxs-accent-rgb),0.18)]">
+              {emptyState === "no-split" ? (
+                <Dumbbell className="h-6 w-6" />
+              ) : (
+                <Calendar className="h-6 w-6" />
+              )}
+            </div>
+
+            <div className="relative z-[1] space-y-1.5">
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-pxs-accent">
+                {emptyState === "no-split" ? "Split Required" : "Recovery Day"}
+              </p>
+              <h1 className="text-lg font-extrabold tracking-tight text-white">
+                {emptyState === "no-split"
+                  ? "No Active Split Found"
+                  : "Today Is a Rest Day"}
+              </h1>
+              <p className="text-xs text-[#9CA3AF] leading-relaxed">
+                {emptyState === "no-split"
+                  ? "Create and activate a weekly split template to start guided workouts, or add exercises manually."
+                  : "Recovery builds muscle. You can return home to pick any split day or start a freestyle session below."}
+              </p>
+            </div>
+
+            <div className="relative z-[1] flex flex-col gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setSessionMeta({
+                    splitId: activeSplit?._id || null,
+                    dayKey: "freestyle",
+                    splitDayLabel: "Freestyle Workout",
+                    startedAt: Date.now(),
+                  });
+                  openSwapOrAdd("add", null);
+                }}
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-pxs-accent hover:brightness-110 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(var(--pxs-accent-rgb),0.32),inset_0_1px_0_rgba(255,255,255,0.2)] active:scale-[0.98] transition"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Start Freestyle Session</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(emptyState === "no-split" ? "/splits" : "/")
+                }
+                className="min-h-[44px] w-full rounded-xl border border-[#2C303D] bg-[#1E2028] hover:border-[#3A3F50] hover:bg-[#242732] pxs-sheen text-xs font-semibold text-[#D1D5DB] hover:text-white active:scale-[0.98] transition"
+              >
+                {emptyState === "no-split"
+                  ? "Go to Split Templates"
+                  : "Return to Home"}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1038,24 +1064,24 @@ export default function ActiveWorkout() {
   const currentMesoWeek = getCurrentMesocycleWeek(meso);
 
   return (
-    <div className="min-h-screen bg-[#121212] text-white pb-28">
+    <div className="min-h-dvh bg-[#060608] text-white pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]">
       {/* Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-[#2A2A2A] bg-[#121212]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-lg items-center justify-between gap-2 px-4 py-3">
+      <header className="sticky top-0 z-30 border-b border-[#22252F] bg-[#060608]/85 backdrop-blur-md">
+        <div className="mx-auto flex max-w-lg items-center justify-between gap-2.5 px-4 py-3.5">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => navigate("/")}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1E1E1E] border border-[#2A2A2A] text-[#9CA3AF] hover:text-white"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#171920] hover:bg-[#1E212B] border border-[#252833] hover:border-[#34394A] pxs-sheen text-[#9CA3AF] hover:text-white active:scale-[0.96] transition"
               aria-label="Back to Home"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="h-[18px] w-[18px]" />
             </button>
             <div className="min-w-0">
-              <h1 className="truncate text-sm font-bold text-white">
+              <h1 className="truncate text-sm font-bold tracking-tight text-white">
                 {sessionMeta.splitDayLabel || "Active Workout"}
               </h1>
-              <p className="text-[11px] text-[#9CA3AF]">
+              <p className="font-mono text-[10px] font-medium uppercase tracking-[0.12em] tabular-nums text-[#9CA3AF]">
                 {isFinishCard
                   ? "Final Recap"
                   : `Exercise ${currentIndex + 1} of ${exercises.length}`}
@@ -1063,21 +1089,21 @@ export default function ActiveWorkout() {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5">
+                  <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={() => setManualTimerModalOpen(true)}
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1E1E1E] border border-[#2A2A2A] text-[#9CA3AF] hover:border-[#007BFF] hover:text-[#007BFF] transition-colors"
+              className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#171920] hover:bg-[#1E212B] border border-[#252833] hover:border-pxs-accent/45 pxs-sheen text-[#9CA3AF] hover:text-pxs-accent active:scale-[0.96] transition"
               title="Start manual rest timer"
               aria-label="Start manual rest timer"
             >
-              <Timer className="h-4 w-4" />
+              <Timer className="h-[18px] w-[18px]" />
             </button>
 
             <button
               type="button"
               onClick={() => openSwapOrAdd("add", null)}
-              className="flex h-9 items-center gap-1 rounded-xl bg-[#007BFF]/15 border border-[#007BFF]/40 px-2.5 text-xs font-semibold text-[#60A5FA] hover:bg-[#007BFF]/25 transition-colors"
+              className="flex h-10 items-center gap-1.5 rounded-xl bg-pxs-accent/14 border border-pxs-accent/40 hover:bg-pxs-accent/22 pxs-sheen px-3 text-[13px] font-semibold text-pxs-accent active:scale-[0.96] transition"
             >
               <Plus className="h-4 w-4" />
               <span>Add</span>
@@ -1089,18 +1115,19 @@ export default function ActiveWorkout() {
                 setSaveError("");
                 setEndSessionModalOpen(true);
               }}
-              className="flex h-9 items-center gap-1 rounded-xl bg-red-500/10 border border-red-500/35 px-2.5 text-xs font-semibold text-red-400 hover:bg-red-500/20 transition-colors"
+              className="flex h-10 items-center gap-1.5 rounded-xl bg-[#EF4444]/10 border border-[#EF4444]/30 hover:border-[#EF4444]/50 hover:bg-[#EF4444]/18 pxs-sheen px-3 text-[13px] font-semibold text-[#EF4444] active:scale-[0.96] transition"
               title="End session early"
               aria-label="End session early"
             >
-              <LogOut className="h-3.5 w-3.5" />
+              <LogOut className="h-4 w-4" />
               <span>End</span>
             </button>
           </div>
+
         </div>
 
         {/* Progress Indicator Bar */}
-        <div className="mx-auto max-w-lg px-4 pb-2.5">
+        <div className="mx-auto max-w-lg px-4 pb-3">
           <div className="flex items-center gap-1.5">
             {Array.from({ length: totalCards }).map((_, idx) => {
               const isCurrent = idx === currentIndex;
@@ -1120,10 +1147,10 @@ export default function ActiveWorkout() {
                   }
                   className={`h-1.5 flex-1 rounded-full transition-all ${
                     isCurrent
-                      ? "bg-[#007BFF]"
+                      ? "bg-pxs-accent shadow-[0_0_8px_rgba(var(--pxs-accent-rgb),0.65)]"
                       : isDoneEx
-                        ? "bg-emerald-500/80"
-                        : "bg-[#2A2A2A]"
+                        ? "bg-[#34D399]/80"
+                        : "bg-[#22252F]"
                   }`}
                 />
               );
@@ -1143,7 +1170,7 @@ export default function ActiveWorkout() {
         {meso?.enabled && currentMesoWeek && (
           <div className="mb-3 flex justify-center">
             <div
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium tabular-nums ${getRirBadgeClasses(
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] tabular-nums ${getRirBadgeClasses(
                 currentMesoWeek,
               )}`}
             >
@@ -1203,13 +1230,13 @@ export default function ActiveWorkout() {
             type="button"
             onClick={goPrev}
             disabled={currentIndex === 0}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#2A2A2A] bg-[#1E1E1E] py-3 text-xs font-semibold text-white hover:border-[#3A3A3A] disabled:opacity-35 disabled:pointer-events-none transition-colors"
+            className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#282B36] bg-[#171920] hover:border-[#3A3F50] hover:bg-[#1E2028] pxs-sheen text-xs font-semibold text-[#D1D5DB] hover:text-white active:scale-[0.98] disabled:opacity-35 disabled:pointer-events-none transition"
           >
             <ChevronLeft className="h-4 w-4" />
             <span>Prev</span>
           </button>
 
-          <span className="text-xs font-mono text-[#9CA3AF] shrink-0">
+          <span className="shrink-0 rounded-lg bg-[#0F1014] border border-[#22252F] px-2.5 py-1 font-mono text-[11px] font-semibold tabular-nums text-[#9CA3AF]">
             {currentIndex + 1} / {totalCards}
           </span>
 
@@ -1217,7 +1244,11 @@ export default function ActiveWorkout() {
             type="button"
             onClick={goNext}
             disabled={currentIndex === totalCards - 1}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#2A2A2A] bg-[#1E1E1E] py-3 text-xs font-semibold text-white hover:border-[#007BFF] disabled:opacity-35 disabled:pointer-events-none transition-colors"
+            className={`flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border pxs-sheen text-xs font-semibold active:scale-[0.98] disabled:opacity-35 disabled:pointer-events-none transition ${
+              currentIndex === exercises.length - 1
+                ? "border-pxs-accent/40 bg-pxs-accent/14 text-pxs-accent hover:bg-pxs-accent/22"
+                : "border-[#282B36] bg-[#171920] hover:border-pxs-accent/45 hover:bg-[#1E2028] text-white"
+            }`}
           >
             <span>
               {currentIndex === exercises.length - 1 ? "Finish" : "Next"}

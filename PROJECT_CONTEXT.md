@@ -81,9 +81,10 @@
 
 ## 7. Handoff Log
 
-- **Current Status:** Phase 6.3 (Surgical Bug Bash) complete and verified across `/client/src`. All core features (Phases 0–6.2) are stable and bug-free.
+- **Current Status:** Phase 6.3 (Surgical Bug Bash) complete and verified across `/server` and `/client/src`. All core features (Phases 0–6.2) are stable and bug-free.
   - **Phase 6.3 Fixes:**
-    - Fixed Home Hero Card (`Home.jsx`, `HeroCard.jsx`, `PickDayDrawer.jsx`) so switching split days immediately renders the newly selected day's exercises and only displays `In Progress` / `Resume Workout` when the active `useWorkoutStore` draft matches the displayed split day.
-    - Added mid-session exercise deletion (`useWorkoutStore.js`, `ActiveWorkout.jsx`, `ExerciseCard.jsx`): exercises added via `+ Add` are flagged (`isAddedMidSession: true`) and display a header `Trash2` delete button (preset split exercises remain protected), safely updating `localStorage` and clamping the active swipe card index.
+    - **Hero Card Day-Switch Sync:** Fixed `Home.jsx`, `HeroCard.jsx`, and `PickDayDrawer.jsx` so switching split days immediately renders the selected day's exercises and only shows `In Progress` / `Resume Workout` when the active `useWorkoutStore` draft matches the displayed split day.
+    - **Mid-Session Exercise Delete:** Flagged `+ Add` exercises (`isAddedMidSession: true`) in `useWorkoutStore.js`, `ActiveWorkout.jsx`, and `ExerciseCard.jsx` with a header `Trash2` button exclusively for mid-session additions (preset split exercises remain protected), safely updating `localStorage` and clamping the active swipe card index.
+    - **Weight Goal Persistence:** Fixed Weight Goal save/fetch hydration across `/server` and `/client/src` so locked goals (`startWeightKg`, `targetWeightKg`, lock state) persist cleanly in MongoDB and rehydrate into the Goal Card and SVG trend chart after refresh.
 - **Completed Phases:** Phase 0 (Base Setup), Phase 1 (Backend Pillar), Phase 2 (Frontend Shell, Design System & Global Stores), Phase 3A (Exercise Library & Split Templates), Phase 3B (Home Dashboard), Phase 4 (Active Workout & Global Rest Timer), Phase 5 (History Page — Workouts Only), Phase 6 (Weight Log & Cardio Pages), Phase 6.2 (Mesocycle/RIR Engine & Journey Week Tracker), Phase 6.3 (Surgical Bug Bash).
 - **Next Phase:** **Phase 6.5 — UI Crystallization & Brand Identity** (minimalist SVG brand logo/wordmark, core shell elevation, `tabular-nums` precision, and screen-by-screen dark-mode polish), followed by **Phase 7 — PWA Setup & Deployment**.

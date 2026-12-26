@@ -201,21 +201,33 @@ export default function RestTimer() {
   // Minimized Floating Pill above <BottomNav />
   if (!isExpanded) {
     return (
-      <div className="fixed bottom-24 right-4 z-40">
-        <div className="flex items-center gap-2 rounded-full bg-[#1E1E1E] border border-[#007BFF]/60 pl-3.5 pr-2 py-2 shadow-xl shadow-black/60">
+      <div className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom,0px))] right-4 z-40">
+        <div
+          className={`flex items-center gap-2 rounded-full bg-[#14161D]/95 backdrop-blur-md border pl-3.5 pr-1.5 py-1.5 pxs-sheen shadow-[0_14px_36px_rgba(0,0,0,0.75)] ${
+            isRunning
+              ? 'border-pxs-accent/45 shadow-[0_14px_36px_rgba(0,0,0,0.75),0_0_20px_rgba(var(--pxs-accent-rgb),0.18)]'
+              : 'border-[#F59E0B]/45'
+          }`}
+        >
           <button
             type="button"
             onClick={handleExpand}
-            className="flex items-center gap-2 text-left"
+            className="flex min-h-[34px] items-center gap-2 text-left active:scale-[0.97] transition"
             aria-label="Expand rest timer"
           >
             <span
-              className={`h-2.5 w-2.5 rounded-full ${
-                isRunning ? 'bg-[#007BFF] animate-pulse' : 'bg-amber-400'
+              className={`h-2 w-2 rounded-full ${
+                isRunning
+                  ? 'bg-pxs-accent animate-pulse shadow-[0_0_8px_rgba(var(--pxs-accent-rgb),0.8)]'
+                  : 'bg-[#F59E0B]'
               }`}
             />
-            <Timer className="h-4 w-4 text-[#007BFF]" />
-            <span className="font-mono text-sm font-bold text-white">
+            <Timer
+              className={`h-4 w-4 ${
+                isRunning ? 'text-pxs-accent' : 'text-[#F59E0B]'
+              }`}
+            />
+            <span className="font-mono text-sm font-bold tabular-nums text-white">
               {formatClock(remainingSeconds)}
             </span>
           </button>
@@ -223,7 +235,7 @@ export default function RestTimer() {
           <button
             type="button"
             onClick={handleStop}
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-[#121212] text-[#9CA3AF] hover:text-red-400 transition-colors"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1E2028] border border-[#2C303D] text-[#9CA3AF] hover:border-[#EF4444]/40 hover:bg-[#EF4444]/12 hover:text-[#EF4444] active:scale-[0.94] transition"
             aria-label="Stop rest timer"
           >
             <Square className="h-3 w-3 fill-current" />
@@ -235,38 +247,49 @@ export default function RestTimer() {
 
   // Full-Page Countdown View
   const progressRatio =
-    durationSeconds > 0 ? Math.min(1, Math.max(0, remainingSeconds / durationSeconds)) : 0;
+    durationSeconds > 0
+      ? Math.min(1, Math.max(0, remainingSeconds / durationSeconds))
+      : 0;
   const radius = 104;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference * (1 - progressRatio);
 
   return (
     <>
-      <div className="fixed inset-0 z-50 flex flex-col justify-between bg-[#121212] text-white px-5 py-6">
+      <div className="fixed inset-0 z-50 flex flex-col justify-between overflow-hidden bg-[#060608] text-white px-5 py-6 pb-safe">
+        {/* Subtle Telemetry Background Atmosphere */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-[radial-gradient(rgba(255,255,255,0.04)_1px,transparent_1px)] [background-size:16px_16px] [mask-image:linear-gradient(to_bottom,black,transparent)]" />
+        <div
+          className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-[0.14] blur-3xl transition-colors duration-300"
+          style={{
+            backgroundColor: isRunning ? 'var(--pxs-accent)' : '#F59E0B',
+          }}
+        />
+
         {/* Top Bar */}
-        <div className="mx-auto flex w-full max-w-md items-center justify-between">
+        <div className="relative z-[1] mx-auto flex w-full max-w-md items-center justify-between">
           <button
             type="button"
             onClick={handleMinimize}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E1E1E] border border-[#2A2A2A] px-3.5 py-2 text-xs font-semibold text-white hover:border-[#007BFF] transition-colors"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#171920] hover:bg-[#1E212B] border border-[#252833] hover:border-[#34394A] pxs-sheen px-3.5 text-xs font-semibold text-white active:scale-[0.98] transition"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4 text-[#9CA3AF]" />
             <span>Back</span>
           </button>
 
           <button
             type="button"
             onClick={() => setEditModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E1E1E] border border-[#2A2A2A] px-3 py-2 text-xs font-medium text-[#9CA3AF] hover:text-white transition-colors"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#171920] hover:bg-[#1E212B] border border-[#252833] hover:border-[#34394A] pxs-sheen px-3.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] hover:text-white active:scale-[0.98] transition"
           >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
+            <SlidersHorizontal className="h-3.5 w-3.5 text-pxs-accent" />
             <span>Edit Time</span>
           </button>
         </div>
 
         {/* Center Countdown Ring */}
-        <div className="flex flex-col items-center justify-center my-auto">
-          <p className="text-xs uppercase tracking-widest text-[#9CA3AF] mb-2">
+        <div className="relative z-[1] flex flex-col items-center justify-center my-auto">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9CA3AF] mb-4">
             {label || 'Rest Timer'}
           </p>
 
@@ -277,7 +300,7 @@ export default function RestTimer() {
                 cy="120"
                 r={radius}
                 fill="none"
-                stroke="#2A2A2A"
+                stroke="#1E2028"
                 strokeWidth="10"
               />
               <circle
@@ -285,33 +308,49 @@ export default function RestTimer() {
                 cy="120"
                 r={radius}
                 fill="none"
-                stroke="#007BFF"
+                stroke={isRunning ? 'var(--pxs-accent)' : '#F59E0B'}
                 strokeWidth="10"
                 strokeLinecap="round"
                 strokeDasharray={circumference}
                 strokeDashoffset={strokeDashoffset}
+                style={{
+                  filter: isRunning
+                    ? 'drop-shadow(0 0 10px rgba(var(--pxs-accent-rgb), 0.55))'
+                    : 'drop-shadow(0 0 10px rgba(245, 158, 11, 0.45))',
+                }}
                 className="transition-[stroke-dashoffset] duration-200 ease-linear"
               />
             </svg>
 
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="font-mono text-6xl font-bold tracking-tight text-white">
+              <span className="font-mono text-6xl font-extrabold tracking-tight tabular-nums text-white">
                 {formatClock(remainingSeconds)}
               </span>
-              <span className="mt-2 text-xs font-medium text-[#9CA3AF]">
-                {isRunning ? 'Resting...' : 'Paused'}
+              <span
+                className={`mt-3 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] ${
+                  isRunning
+                    ? 'bg-pxs-accent/12 border-pxs-accent/35 text-pxs-accent'
+                    : 'bg-[#F59E0B]/15 border-[#F59E0B]/35 text-[#F59E0B]'
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    isRunning ? 'bg-pxs-accent animate-pulse' : 'bg-[#F59E0B]'
+                  }`}
+                />
+                {isRunning ? 'Resting' : 'Paused'}
               </span>
             </div>
           </div>
         </div>
 
         {/* Bottom Controls */}
-        <div className="mx-auto w-full max-w-md space-y-3 pb-4">
+        <div className="relative z-[1] mx-auto w-full max-w-md space-y-3 pb-4">
           <div className="grid grid-cols-3 gap-3">
             <button
               type="button"
               onClick={handleReset}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#1E1E1E] border border-[#2A2A2A] py-4 text-xs font-semibold text-white hover:border-[#3A3A3A] transition-colors"
+              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#171920] hover:bg-[#1E212B] border border-[#252833] hover:border-[#34394A] pxs-sheen py-4 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#D1D5DB] hover:text-white active:scale-[0.97] transition"
             >
               <RotateCcw className="h-5 w-5 text-[#9CA3AF]" />
               <span>Reset</span>
@@ -320,7 +359,7 @@ export default function RestTimer() {
             <button
               type="button"
               onClick={handlePauseResume}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#007BFF] py-4 text-xs font-bold text-white shadow-lg shadow-[#007BFF]/25 hover:bg-[#0069D9] transition-colors"
+              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-pxs-accent hover:brightness-110 py-4 font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-white shadow-[0_8px_24px_rgba(var(--pxs-accent-rgb),0.32),inset_0_1px_0_rgba(255,255,255,0.2)] active:scale-[0.97] transition"
             >
               {isRunning ? (
                 <>
@@ -338,7 +377,7 @@ export default function RestTimer() {
             <button
               type="button"
               onClick={handleStop}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#1E1E1E] border border-[#2A2A2A] py-4 text-xs font-semibold text-red-400 hover:border-red-500/40 transition-colors"
+              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#EF4444]/10 hover:bg-[#EF4444]/16 border border-[#EF4444]/30 hover:border-[#EF4444]/50 pxs-sheen py-4 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#EF4444] active:scale-[0.97] transition"
             >
               <Square className="h-5 w-5 fill-current" />
               <span>Stop</span>

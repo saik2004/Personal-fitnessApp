@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 import {
   X,
   GripVertical,
@@ -11,24 +11,34 @@ import {
   Layers,
   Plus,
   RotateCcw,
-} from 'lucide-react';
-import api from '../../api/axios';
-import MuscleBadge from '../MuscleBadge';
-import SmartExerciseInput from './SmartExerciseInput';
+} from "lucide-react";
+import api from "../../api/axios";
+import MuscleBadge from "../MuscleBadge";
+import SmartExerciseInput from "./SmartExerciseInput";
 import {
   createDefaultMesocycle,
   generateMesocycleWeeks,
   getRirBadgeClasses,
   getMondayYYYYMMDD,
-} from '../../utils/mesocycle';
+} from "../../utils/mesocycle";
 
-const DAYS_OF_WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const DAYS_OF_WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+const DAY_BADGE_STYLES = {
+  Mon: "bg-[#38BDF8]/12 border-[#38BDF8]/30 text-[#7DD3FC]",
+  Tue: "bg-[#818CF8]/12 border-[#818CF8]/30 text-[#A5B4FC]",
+  Wed: "bg-[#2DD4BF]/12 border-[#2DD4BF]/30 text-[#5EEAD4]",
+  Thu: "bg-[#F59E0B]/12 border-[#F59E0B]/30 text-[#FCD34D]",
+  Fri: "bg-[#FB7185]/12 border-[#FB7185]/30 text-[#FDA4AF]",
+  Sat: "bg-[#C084FC]/12 border-[#C084FC]/30 text-[#D8B4FE]",
+  Sun: "bg-[#94A3B8]/12 border-[#94A3B8]/30 text-[#CBD5E1]",
+};
 
 function buildDefaultDays() {
   return DAYS_OF_WEEK.map((day) => ({
     dayOfWeek: day,
-    label: day === 'Sun' ? 'Rest Day' : '',
-    isRest: day === 'Sun',
+    label: day === "Sun" ? "Rest Day" : "",
+    isRest: day === "Sun",
     exercises: [],
   }));
 }
@@ -44,22 +54,22 @@ function normalizeDays(existingDays) {
     if (found) {
       return {
         dayOfWeek: day,
-        label: found.label || (found.isRest ? 'Rest Day' : ''),
+        label: found.label || (found.isRest ? "Rest Day" : ""),
         isRest: Boolean(found.isRest),
         exercises: Array.isArray(found.exercises)
           ? found.exercises.map((ex) => ({
               exerciseId: ex.exerciseId || null,
-              name: ex.name || '',
-              muscleGroup: ex.muscleGroup || 'Chest',
-              notes: ex.notes || '',
+              name: ex.name || "",
+              muscleGroup: ex.muscleGroup || "Chest",
+              notes: ex.notes || "",
             }))
           : [],
       };
     }
     return {
       dayOfWeek: day,
-      label: day === 'Sun' ? 'Rest Day' : '',
-      isRest: day === 'Sun',
+      label: day === "Sun" ? "Rest Day" : "",
+      isRest: day === "Sun",
       exercises: [],
     };
   });
@@ -73,16 +83,16 @@ function hydrateMesocycle(existingMeso) {
     Array.isArray(existingMeso?.weeks) && existingMeso.weeks.length > 0
       ? existingMeso.weeks.map((w, idx) => ({
           weekNumber: Number(w?.weekNumber) || idx + 1,
-          type: w?.type === 'deload' ? 'deload' : 'accumulation',
+          type: w?.type === "deload" ? "deload" : "accumulation",
           targetRir:
-            w?.type === 'deload'
+            w?.type === "deload"
               ? null
               : w?.targetRir !== undefined && w?.targetRir !== null
-              ? Number(w.targetRir)
-              : 0,
+                ? Number(w.targetRir)
+                : 0,
           label:
             w?.label ||
-            (w?.type === 'deload' ? 'Deload' : `${w?.targetRir ?? 0} RIR`),
+            (w?.type === "deload" ? "Deload" : `${w?.targetRir ?? 0} RIR`),
         }))
       : generateMesocycleWeeks(startRir, includeDeload);
 
@@ -94,7 +104,7 @@ function hydrateMesocycle(existingMeso) {
     includeDeload,
     currentWeekIndex: Math.min(
       Number(existingMeso?.currentWeekIndex) || 0,
-      Math.max(0, weeks.length - 1)
+      Math.max(0, weeks.length - 1),
     ),
     weekStartedAt: existingMeso?.weekStartedAt || getMondayYYYYMMDD(new Date()),
     weeks,
@@ -110,34 +120,34 @@ export default function SplitEditorModal({
 }) {
   const isEditing = Boolean(split?._id);
 
-  const [name, setName] = useState('');
+  const [name, setName] = useState("");
   const [days, setDays] = useState(buildDefaultDays);
   const [mesocycle, setMesocycle] = useState(createDefaultMesocycle);
   const [mesoExpanded, setMesoExpanded] = useState(false);
-  const [expandedDay, setExpandedDay] = useState('Mon');
+  const [expandedDay, setExpandedDay] = useState("Mon");
   const [draggedIndex, setDraggedIndex] = useState(null);
   const [dragOverIndex, setDragOverIndex] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (!isOpen) return;
     if (split) {
-      setName(split.name || '');
+      setName(split.name || "");
       setDays(normalizeDays(split.days));
       const nextMeso = hydrateMesocycle(split?.mesocycle);
       setMesocycle(nextMeso);
       setMesoExpanded(Boolean(nextMeso.enabled));
     } else {
-      setName('');
+      setName("");
       setDays(buildDefaultDays());
       setMesocycle(createDefaultMesocycle());
       setMesoExpanded(false);
     }
-    setExpandedDay('Mon');
+    setExpandedDay("Mon");
     setDraggedIndex(null);
     setDragOverIndex(null);
-    setError('');
+    setError("");
   }, [isOpen, split]);
 
   if (!isOpen) return null;
@@ -165,7 +175,7 @@ export default function SplitEditorModal({
       weeks: generated,
       currentWeekIndex: Math.min(
         prev.currentWeekIndex || 0,
-        Math.max(0, generated.length - 1)
+        Math.max(0, generated.length - 1),
       ),
     }));
   };
@@ -175,20 +185,20 @@ export default function SplitEditorModal({
       const nextWeeks = (prev.weeks || []).map((week, idx) => {
         if (idx !== index) return week;
         const updated = { ...week, [field]: value };
-        if (field === 'type') {
-          if (value === 'deload') {
+        if (field === "type") {
+          if (value === "deload") {
             updated.targetRir = null;
-            updated.label = 'Deload';
+            updated.label = "Deload";
           } else {
             const fallbackRir = updated.targetRir ?? 2;
             updated.targetRir = fallbackRir;
             updated.label = `${fallbackRir} RIR`;
           }
-        } else if (field === 'targetRir') {
+        } else if (field === "targetRir") {
           const parsed =
-            value === '' ? null : Math.max(0, Math.min(10, Number(value)));
+            value === "" ? null : Math.max(0, Math.min(10, Number(value)));
           updated.targetRir = parsed;
-          if (updated.type === 'accumulation' && parsed !== null) {
+          if (updated.type === "accumulation" && parsed !== null) {
             updated.label = `${parsed} RIR`;
           }
         }
@@ -205,7 +215,12 @@ export default function SplitEditorModal({
         ...prev,
         weeks: [
           ...(prev.weeks || []),
-          { weekNumber: nextNum, type: 'accumulation', targetRir: 1, label: '1 RIR' },
+          {
+            weekNumber: nextNum,
+            type: "accumulation",
+            targetRir: 1,
+            label: "1 RIR",
+          },
         ],
       };
     });
@@ -222,7 +237,7 @@ export default function SplitEditorModal({
         weeks: filtered,
         currentWeekIndex: Math.min(
           prev.currentWeekIndex || 0,
-          Math.max(0, filtered.length - 1)
+          Math.max(0, filtered.length - 1),
         ),
       };
     });
@@ -265,18 +280,18 @@ export default function SplitEditorModal({
           ...d,
           isRest: nextRest,
           label: nextRest
-            ? d.label || 'Rest Day'
-            : d.label === 'Rest Day'
-            ? ''
-            : d.label,
+            ? d.label || "Rest Day"
+            : d.label === "Rest Day"
+              ? ""
+              : d.label,
         };
-      })
+      }),
     );
   };
 
   const handleLabelChange = (dayIndex, value) => {
     setDays((prev) =>
-      prev.map((d, idx) => (idx === dayIndex ? { ...d, label: value } : d))
+      prev.map((d, idx) => (idx === dayIndex ? { ...d, label: value } : d)),
     );
   };
 
@@ -289,8 +304,8 @@ export default function SplitEditorModal({
               isRest: false,
               exercises: [...d.exercises, exerciseItem],
             }
-          : d
-      )
+          : d,
+      ),
     );
   };
 
@@ -302,8 +317,8 @@ export default function SplitEditorModal({
               ...d,
               exercises: d.exercises.filter((_, i) => i !== exIndex),
             }
-          : d
-      )
+          : d,
+      ),
     );
   };
 
@@ -317,7 +332,7 @@ export default function SplitEditorModal({
         const [moved] = nextExercises.splice(exIndex, 1);
         nextExercises.splice(targetIdx, 0, moved);
         return { ...d, exercises: nextExercises };
-      })
+      }),
     );
   };
 
@@ -325,19 +340,19 @@ export default function SplitEditorModal({
     e.preventDefault();
     const trimmedName = name.trim();
     if (!trimmedName) {
-      setError('Split name is required.');
+      setError("Split name is required.");
       return;
     }
 
     setIsSubmitting(true);
-    setError('');
+    setError("");
 
     const payload = {
       name: trimmedName,
       isActive: split?.isActive ?? false,
       days: days.map((d) => ({
         dayOfWeek: d.dayOfWeek,
-        label: d.label.trim() || (d.isRest ? 'Rest Day' : d.dayOfWeek),
+        label: d.label.trim() || (d.isRest ? "Rest Day" : d.dayOfWeek),
         isRest: d.isRest,
         exercises: d.isRest ? [] : d.exercises,
       })),
@@ -349,11 +364,11 @@ export default function SplitEditorModal({
           `Mesocycle ${Math.max(1, Number(mesocycle.cycleNumber) || 1)}`,
         weeks: (mesocycle.weeks || []).map((w, idx) => ({
           weekNumber: idx + 1,
-          type: w.type === 'deload' ? 'deload' : 'accumulation',
-          targetRir: w.type === 'deload' ? null : Number(w.targetRir ?? 0),
+          type: w.type === "deload" ? "deload" : "accumulation",
+          targetRir: w.type === "deload" ? null : Number(w.targetRir ?? 0),
           label:
             w.label?.trim() ||
-            (w.type === 'deload' ? 'Deload' : `${w.targetRir ?? 0} RIR`),
+            (w.type === "deload" ? "Deload" : `${w.targetRir ?? 0} RIR`),
         })),
       },
     };
@@ -361,7 +376,7 @@ export default function SplitEditorModal({
     try {
       const res = isEditing
         ? await api.put(`/splits/${split._id}`, payload)
-        : await api.post('/splits', payload);
+        : await api.post("/splits", payload);
 
       const savedSplit = res.data?.data ?? res.data;
       onSaved(savedSplit, isEditing);
@@ -370,7 +385,7 @@ export default function SplitEditorModal({
       setError(
         err.response?.data?.message ||
           err.message ||
-          'Failed to save split. Please try again.'
+          "Failed to save split. Please try again.",
       );
     } finally {
       setIsSubmitting(false);
@@ -379,26 +394,26 @@ export default function SplitEditorModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#060608]/80 backdrop-blur-md p-0 sm:p-4"
       onClick={() => !isSubmitting && onClose()}
     >
       <div
-        className="w-full max-w-lg bg-[#121212] border border-[#2A2A2A] rounded-t-2xl sm:rounded-2xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl"
+        className="relative w-full max-w-lg bg-[#0F1014] border border-[#252833] pxs-sheen rounded-t-3xl sm:rounded-2xl max-h-[92vh] flex flex-col overflow-hidden shadow-[0_24px_64px_rgba(0,0,0,0.85)] pb-safe"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 bg-[#1E1E1E] border-b border-[#2A2A2A] shrink-0">
-          <h2 className="text-base font-semibold text-white">
-            {isEditing ? 'Edit Split Template' : 'Create Split Template'}
+        <div className="flex items-center justify-between gap-3 px-5 py-4 bg-[#14161D] border-b border-[#22252F] shrink-0">
+          <h2 className="text-base font-bold tracking-tight text-white">
+            {isEditing ? "Edit Split Template" : "Create Split Template"}
           </h2>
           <button
             type="button"
             disabled={isSubmitting}
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[#9CA3AF] hover:text-white hover:bg-[#2A2A2A]"
+            className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1C1F28] hover:bg-[#242834] border border-[#2A2E3B] text-[#9CA3AF] hover:text-white active:scale-[0.96] transition disabled:opacity-50"
             aria-label="Close split editor"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
@@ -406,10 +421,10 @@ export default function SplitEditorModal({
         <form
           id="split-editor-form"
           onSubmit={handleSubmit}
-          className="flex-1 overflow-y-auto p-4 space-y-4"
+          className="flex-1 overflow-y-auto no-scrollbar p-4 space-y-5"
         >
           {error && (
-            <div className="px-3.5 py-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs">
+            <div className="px-3.5 py-2.5 rounded-xl bg-[#EF4444]/10 border border-[#EF4444]/30 text-[#EF4444] text-xs">
               {error}
             </div>
           )}
@@ -418,7 +433,7 @@ export default function SplitEditorModal({
           <div>
             <label
               htmlFor="split-name"
-              className="block text-xs font-medium text-[#9CA3AF] mb-1.5"
+              className="block text-[13px] font-bold tracking-tight text-white mb-2"
             >
               Split Name
             </label>
@@ -428,29 +443,42 @@ export default function SplitEditorModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g., 4-Day Upper / Lower"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#1E1E1E] border border-[#2A2A2A] text-sm text-white placeholder-[#9CA3AF]/60 focus:outline-none focus:border-[#007BFF]"
+              className="min-h-[44px] w-full px-3.5 py-2.5 rounded-xl bg-[#161820] border border-[#282C38] text-sm font-medium text-white placeholder-[#6B7280] focus:outline-none focus:border-pxs-accent transition"
             />
           </div>
 
           {/* Collapsible Mesocycle & Weekly RIR Section */}
-          <div className="rounded-2xl bg-[#1E1E1E] border border-[#2A2A2A] overflow-hidden">
+          <div
+            className={`rounded-2xl bg-[#161820] border transition-colors overflow-hidden ${
+              mesocycle.enabled
+                ? "border-[#F59E0B]/40 shadow-[0_0_0_1px_rgba(245,158,11,0.08)]"
+                : "border-[#34394A]"
+            }`}
+          >
             <div className="flex items-center justify-between gap-2 px-3.5 py-3">
               <button
                 type="button"
                 onClick={() => setMesoExpanded((prev) => !prev)}
-                className="flex-1 min-w-0 flex items-center gap-2.5 text-left"
+                className="flex-1 min-w-0 flex items-center gap-3 text-left"
               >
-                <span className="w-8 h-8 rounded-lg bg-[#007BFF]/15 text-[#007BFF] flex items-center justify-center shrink-0">
+                <span
+                  className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
+                    mesocycle.enabled
+                      ? "bg-[#F59E0B]/12 border-[#F59E0B]/30 text-[#F59E0B]"
+                      : "bg-[#1E212B] border-[#2C303D] text-[#9CA3AF]"
+                  }`}
+                >
                   <Layers className="w-4 h-4" />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-white truncate">
+                  <p className="text-[15px] font-bold tracking-tight text-white truncate">
                     Mesocycle &amp; Weekly RIR
                   </p>
-                  <p className="text-[11px] text-[#9CA3AF] truncate tabular-nums">
+
+                  <p className="text-xs text-[#9CA3AF] truncate tabular-nums">
                     {mesocycle.enabled
                       ? `Meso ${mesocycle.cycleNumber} · ${mesocycle.weeks?.length || 0} weeks`
-                      : 'Optional RIR progression & deload rules'}
+                      : "Optional RIR progression & deload rules"}
                   </p>
                 </div>
               </button>
@@ -461,20 +489,22 @@ export default function SplitEditorModal({
                   role="switch"
                   aria-checked={mesocycle.enabled}
                   onClick={() => handleToggleMeso(!mesocycle.enabled)}
-                  className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                    mesocycle.enabled ? 'bg-[#007BFF]' : 'bg-[#2A2A2A]'
+                  className={`relative inline-flex h-6 w-10 items-center rounded-full border transition-colors ${
+                    mesocycle.enabled
+                      ? "bg-pxs-accent border-pxs-accent/60"
+                      : "bg-[#0C0D12] border-[#2C303D]"
                   }`}
                 >
                   <span
-                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
-                      mesocycle.enabled ? 'translate-x-4.5' : 'translate-x-1'
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                      mesocycle.enabled ? "translate-x-5" : "translate-x-1"
                     }`}
                   />
                 </button>
                 <button
                   type="button"
                   onClick={() => setMesoExpanded((prev) => !prev)}
-                  className="p-1 text-[#9CA3AF] hover:text-white"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-[#9CA3AF] hover:bg-[#1E212B] hover:text-white transition"
                   aria-label="Toggle mesocycle settings"
                 >
                   {mesoExpanded ? (
@@ -487,11 +517,11 @@ export default function SplitEditorModal({
             </div>
 
             {mesoExpanded && (
-              <div className="px-3.5 pb-3.5 pt-3 border-t border-[#2A2A2A] space-y-3">
+              <div className="px-3.5 pb-3.5 pt-3 border-t border-[#22252F] bg-[#101218] space-y-3.5">
                 {/* Meso #, Starting RIR, Include Deload */}
                 <div className="grid grid-cols-3 gap-2">
                   <div>
-                    <label className="block text-[11px] text-[#9CA3AF] mb-1">
+                    <label className="block text-[11px] font-medium text-[#9CA3AF] mb-1">
                       Meso #
                     </label>
                     <input
@@ -503,17 +533,17 @@ export default function SplitEditorModal({
                         setMesocycle((prev) => ({
                           ...prev,
                           cycleNumber: num,
-                          name: /^Mesocycle\s+\d+$/i.test(prev.name || '')
+                          name: /^Mesocycle\s+\d+$/i.test(prev.name || "")
                             ? `Mesocycle ${num}`
                             : prev.name,
                         }));
                       }}
-                      className="w-full px-2.5 py-2 rounded-xl bg-[#121212] border border-[#2A2A2A] text-xs tabular-nums text-white focus:outline-none focus:border-[#007BFF]"
+                      className="min-h-[40px] w-full px-2.5 py-2 rounded-xl bg-[#181B23] border border-[#282C38] font-mono text-xs font-semibold tabular-nums text-white focus:outline-none focus:border-pxs-accent transition"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] text-[#9CA3AF] mb-1">
+                    <label className="block text-[11px] font-medium text-[#9CA3AF] mb-1">
                       Start RIR
                     </label>
                     <input
@@ -524,11 +554,14 @@ export default function SplitEditorModal({
                       onChange={(e) => {
                         const nextStart = Math.max(
                           0,
-                          Math.min(10, Number(e.target.value) || 0)
+                          Math.min(10, Number(e.target.value) || 0),
                         );
-                        handleRegenerateWeeks(nextStart, mesocycle.includeDeload);
+                        handleRegenerateWeeks(
+                          nextStart,
+                          mesocycle.includeDeload,
+                        );
                       }}
-                      className="w-full px-2.5 py-2 rounded-xl bg-[#121212] border border-[#2A2A2A] text-xs tabular-nums text-white focus:outline-none focus:border-[#007BFF]"
+                      className="min-h-[40px] w-full px-2.5 py-2 rounded-xl bg-[#181B23] border border-[#282C38] font-mono text-xs font-semibold tabular-nums text-white focus:outline-none focus:border-pxs-accent transition"
                     />
                   </div>
 
@@ -538,16 +571,16 @@ export default function SplitEditorModal({
                       onClick={() =>
                         handleRegenerateWeeks(
                           mesocycle.startRir,
-                          !mesocycle.includeDeload
+                          !mesocycle.includeDeload,
                         )
                       }
-                      className={`w-full py-2 px-2 rounded-xl text-xs font-medium border transition-colors ${
+                      className={`min-h-[40px] w-full px-2 rounded-xl text-xs font-semibold border active:scale-[0.97] transition ${
                         mesocycle.includeDeload
-                          ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
-                          : 'bg-[#121212] border-[#2A2A2A] text-[#9CA3AF]'
+                          ? "bg-[#34D399]/12 border-[#34D399]/35 text-[#34D399]"
+                          : "bg-[#181B23] border-[#282C38] text-[#9CA3AF] hover:text-white"
                       }`}
                     >
-                      Deload: {mesocycle.includeDeload ? 'ON' : 'OFF'}
+                      Deload: {mesocycle.includeDeload ? "ON" : "OFF"}
                     </button>
                   </div>
                 </div>
@@ -555,8 +588,8 @@ export default function SplitEditorModal({
                 {/* Week Chain Preview */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-medium text-[#9CA3AF]">
-                      Week Chain Preview
+                    <span className="text-xs font-medium text-[#D1D5DB]">
+                      Week Chain
                     </span>
                     <div className="flex items-center gap-1.5">
                       <button
@@ -564,10 +597,10 @@ export default function SplitEditorModal({
                         onClick={() =>
                           handleRegenerateWeeks(
                             mesocycle.startRir,
-                            mesocycle.includeDeload
+                            mesocycle.includeDeload,
                           )
                         }
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#121212] border border-[#2A2A2A] text-[11px] text-[#9CA3AF] hover:text-white"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#181B23] border border-[#282C38] text-[11px] font-medium text-[#9CA3AF] hover:text-white active:scale-[0.96] transition"
                       >
                         <RotateCcw className="w-3 h-3" />
                         <span>Reset</span>
@@ -575,7 +608,7 @@ export default function SplitEditorModal({
                       <button
                         type="button"
                         onClick={handleAddWeek}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#007BFF]/15 text-[11px] font-medium text-[#4DA3FF] hover:bg-[#007BFF]/25"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1E212B] border border-[#303545] text-[11px] font-semibold text-white hover:bg-[#262A36] active:scale-[0.96] transition"
                       >
                         <Plus className="w-3 h-3" />
                         <span>Week</span>
@@ -587,44 +620,44 @@ export default function SplitEditorModal({
                     {(mesocycle.weeks || []).map((week, idx) => (
                       <div
                         key={idx}
-                        className="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-[#121212] border border-[#2A2A2A]"
+                        className="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-[#161820] border border-[#242834]"
                       >
-                        <span className="text-[11px] font-medium tabular-nums text-[#9CA3AF] w-9 shrink-0">
+                        <span className="font-mono text-[11px] font-semibold tabular-nums text-[#9CA3AF] w-9 shrink-0">
                           Wk {idx + 1}
                         </span>
 
                         <select
                           value={week.type}
                           onChange={(e) =>
-                            handleWeekChange(idx, 'type', e.target.value)
+                            handleWeekChange(idx, "type", e.target.value)
                           }
-                          className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-[#1E1E1E] border border-[#2A2A2A] text-xs text-white focus:outline-none focus:border-[#007BFF]"
+                          className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-[#1E212B] border border-[#2C303D] text-xs text-white focus:outline-none focus:border-pxs-accent transition"
                         >
                           <option value="accumulation">Accumulation</option>
                           <option value="deload">Deload</option>
                         </select>
 
-                        {week.type === 'accumulation' ? (
+                        {week.type === "accumulation" ? (
                           <input
                             type="number"
                             min={0}
                             max={10}
                             value={week.targetRir ?? 0}
                             onChange={(e) =>
-                              handleWeekChange(idx, 'targetRir', e.target.value)
+                              handleWeekChange(idx, "targetRir", e.target.value)
                             }
-                            className="w-12 px-2 py-1 rounded-lg bg-[#1E1E1E] border border-[#2A2A2A] text-xs text-center tabular-nums text-white focus:outline-none focus:border-[#007BFF]"
+                            className="w-12 px-2 py-1 rounded-lg bg-[#1E212B] border border-[#2C303D] font-mono text-xs font-semibold text-center tabular-nums text-white focus:outline-none focus:border-pxs-accent transition"
                             aria-label={`Week ${idx + 1} RIR`}
                           />
                         ) : (
-                          <span className="w-12 text-center text-xs text-[#9CA3AF]">
+                          <span className="w-12 text-center font-mono text-xs text-[#6B7280]">
                             —
                           </span>
                         )}
 
                         <span
-                          className={`px-2 py-0.5 rounded-full border text-[10px] font-medium shrink-0 ${getRirBadgeClasses(
-                            week
+                          className={`px-2 py-0.5 rounded-full border font-mono text-[10px] font-semibold tabular-nums shrink-0 ${getRirBadgeClasses(
+                            week,
                           )}`}
                         >
                           {week.label}
@@ -634,7 +667,7 @@ export default function SplitEditorModal({
                           type="button"
                           disabled={(mesocycle.weeks?.length || 0) <= 1}
                           onClick={() => handleRemoveWeek(idx)}
-                          className="p-1 text-[#9CA3AF] hover:text-red-400 disabled:opacity-25 shrink-0"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg text-[#6B7280] hover:bg-[#EF4444]/12 hover:text-[#EF4444] disabled:opacity-25 shrink-0 transition"
                           aria-label={`Remove week ${idx + 1}`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -647,21 +680,26 @@ export default function SplitEditorModal({
             )}
           </div>
 
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#9CA3AF]">
-              Weekly Schedule (Mon–Sun)
+          <hr className="border-0 border-t border-[#262A36] my-1" />
+
+          {/* Schedule Header */}
+          <div className="flex items-center justify-between pt-1">
+            <span className="text-[13px] font-bold tracking-tight text-white">
+              Weekly Schedule
             </span>
-            <span className="text-[11px] text-[#9CA3AF]">
+            <span className="text-[11px] font-medium text-[#9CA3AF]">
               Drag or use arrows to swap days
             </span>
           </div>
 
           {/* Mon–Sun Day Cards */}
-          <div className="space-y-2.5">
+          <div className="space-y-2">
             {days.map((day, idx) => {
               const isExpanded = expandedDay === day.dayOfWeek;
               const isDragTarget =
-                dragOverIndex === idx && draggedIndex !== null && draggedIndex !== idx;
+                dragOverIndex === idx &&
+                draggedIndex !== null &&
+                draggedIndex !== idx;
 
               return (
                 <div
@@ -687,16 +725,20 @@ export default function SplitEditorModal({
                     setDraggedIndex(null);
                     setDragOverIndex(null);
                   }}
-                  className={`rounded-2xl bg-[#1E1E1E] border transition-colors ${
+                  className={`rounded-2xl border transition-colors ${
                     isDragTarget
-                      ? 'border-[#007BFF] bg-[#007BFF]/5'
-                      : 'border-[#2A2A2A]'
+                      ? "border-pxs-accent/70 bg-pxs-accent/10"
+                      : isExpanded
+                        ? "bg-[#181B23] border-[#383D4F]"
+                        : day.isRest
+                          ? "bg-[#111318] border-[#1E212B]"
+                          : "bg-[#161820] border-[#252935]"
                   }`}
                 >
                   {/* Day Header Row */}
                   <div className="flex items-center gap-2 px-3 py-3">
                     <span
-                      className="text-[#9CA3AF] cursor-grab active:cursor-grabbing shrink-0"
+                      className="text-[#525866] cursor-grab active:cursor-grabbing shrink-0"
                       title="Drag to reorder day"
                     >
                       <GripVertical className="w-4 h-4" />
@@ -707,30 +749,36 @@ export default function SplitEditorModal({
                       onClick={() =>
                         setExpandedDay(isExpanded ? null : day.dayOfWeek)
                       }
-                      className="flex-1 min-w-0 flex items-center gap-2.5 text-left"
+                      className="flex-1 min-w-0 flex items-center gap-3 text-left"
                     >
                       <span
-                        className={`w-10 text-center py-1 rounded-lg text-xs font-bold shrink-0 ${
+                        className={`w-11 text-center py-1 rounded-lg border font-mono text-[11px] font-bold uppercase shrink-0 ${
                           day.isRest
-                            ? 'bg-[#2A2A2A] text-[#9CA3AF]'
-                            : 'bg-[#007BFF]/15 text-[#007BFF]'
+                            ? "bg-[#0C0D12] border-[#20232D] text-[#6B7280]"
+                            : DAY_BADGE_STYLES[day.dayOfWeek] ||
+                              "bg-[#222633] border-[#34394B] text-white"
                         }`}
                       >
                         {day.dayOfWeek}
                       </span>
+
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-white truncate">
+                        <p
+                          className={`text-[15px] font-bold tracking-tight truncate ${
+                            day.isRest ? "text-[#9CA3AF]" : "text-white"
+                          }`}
+                        >
                           {day.isRest
-                            ? 'Rest Day'
-                            : day.label || 'Untitled Workout'}
+                            ? "Rest Day"
+                            : day.label || "Untitled Workout"}
                         </p>
-                        <p className="text-[11px] text-[#9CA3AF]">
+                        <p className="text-xs font-medium text-[#9CA3AF] tabular-nums">
                           {day.isRest
-                            ? 'Recovery'
+                            ? "Recovery"
                             : `${day.exercises.length} ${
                                 day.exercises.length === 1
-                                  ? 'exercise'
-                                  : 'exercises'
+                                  ? "exercise"
+                                  : "exercises"
                               }`}
                         </p>
                       </div>
@@ -742,7 +790,7 @@ export default function SplitEditorModal({
                         type="button"
                         disabled={idx === 0}
                         onClick={() => reorderDaySchedules(idx, idx - 1)}
-                        className="p-1.5 rounded-lg text-[#9CA3AF] hover:text-white hover:bg-[#2A2A2A] disabled:opacity-25"
+                        className="flex h-8 w-8 items-center justify-center rounded-lg text-[#6B7280] hover:text-white hover:bg-[#232632] disabled:opacity-20 transition"
                         aria-label={`Move ${day.dayOfWeek} up`}
                       >
                         <ArrowUp className="w-3.5 h-3.5" />
@@ -751,7 +799,7 @@ export default function SplitEditorModal({
                         type="button"
                         disabled={idx === days.length - 1}
                         onClick={() => reorderDaySchedules(idx, idx + 1)}
-                        className="p-1.5 rounded-lg text-[#9CA3AF] hover:text-white hover:bg-[#2A2A2A] disabled:opacity-25"
+                        className="flex h-8 w-8 items-center justify-center rounded-lg text-[#6B7280] hover:text-white hover:bg-[#232632] disabled:opacity-20 transition"
                         aria-label={`Move ${day.dayOfWeek} down`}
                       >
                         <ArrowDown className="w-3.5 h-3.5" />
@@ -761,7 +809,7 @@ export default function SplitEditorModal({
                         onClick={() =>
                           setExpandedDay(isExpanded ? null : day.dayOfWeek)
                         }
-                        className="p-1.5 rounded-lg text-[#9CA3AF] hover:text-white"
+                        className="flex h-8 w-8 items-center justify-center rounded-lg text-[#9CA3AF] hover:text-white hover:bg-[#232632] transition"
                         aria-label={`Toggle ${day.dayOfWeek}`}
                       >
                         {isExpanded ? (
@@ -775,9 +823,9 @@ export default function SplitEditorModal({
 
                   {/* Expanded Day Details */}
                   {isExpanded && (
-                    <div className="px-3.5 pb-3.5 pt-2 border-t border-[#2A2A2A] space-y-3">
+                    <div className="px-3.5 pb-3.5 pt-3 border-t border-[#252935] bg-[#101218] space-y-3 rounded-b-2xl">
                       {/* Rest Day Toggle + Custom Label */}
-                      <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center justify-between gap-2.5">
                         <input
                           type="text"
                           value={day.label}
@@ -786,19 +834,19 @@ export default function SplitEditorModal({
                             handleLabelChange(idx, e.target.value)
                           }
                           placeholder="Day label (e.g., Upper A)"
-                          className="flex-1 px-3 py-2 rounded-xl bg-[#121212] border border-[#2A2A2A] text-xs text-white placeholder-[#9CA3AF]/60 focus:outline-none focus:border-[#007BFF] disabled:opacity-50"
+                          className="min-h-[40px] flex-1 px-3 py-2 rounded-xl bg-[#181B23] border border-[#282C38] text-xs font-medium text-white placeholder-[#6B7280] focus:outline-none focus:border-pxs-accent disabled:opacity-45 transition"
                         />
 
                         <button
                           type="button"
                           onClick={() => handleToggleRest(idx)}
-                          className={`px-3 py-2 rounded-xl text-xs font-medium border transition-colors shrink-0 ${
+                          className={`min-h-[40px] px-3 rounded-xl text-xs font-semibold border active:scale-[0.97] transition shrink-0 ${
                             day.isRest
-                              ? 'bg-[#007BFF] border-[#007BFF] text-white'
-                              : 'bg-[#121212] border-[#2A2A2A] text-[#9CA3AF] hover:text-white'
+                              ? "bg-[#252936] border-[#43495E] text-white"
+                              : "bg-[#181B23] border-[#282C38] text-[#9CA3AF] hover:text-white"
                           }`}
                         >
-                          {day.isRest ? 'Rest: ON' : 'Rest Day'}
+                          {day.isRest ? "Rest: ON" : "Rest Day"}
                         </button>
                       </div>
 
@@ -806,19 +854,23 @@ export default function SplitEditorModal({
                         <>
                           {/* Exercise List */}
                           {day.exercises.length > 0 ? (
-                            <div className="divide-y divide-[#2A2A2A] rounded-xl bg-[#121212] border border-[#2A2A2A] px-3">
+                            <div className="divide-y divide-[#22252F] rounded-xl bg-[#161820] border border-[#252935] px-3">
                               {day.exercises.map((ex, exIdx) => (
                                 <div
                                   key={`${ex.name}-${exIdx}`}
-                                  className="py-2.5 flex items-center justify-between gap-2"
+                                  className="py-2.5 flex items-center justify-between gap-2.5"
                                 >
+                                  <span className="w-5 shrink-0 font-mono text-[11px] font-bold tabular-nums text-[#6B7280] text-center">
+                                    {String(exIdx + 1).padStart(2, "0")}
+                                  </span>
                                   <div className="min-w-0 flex-1">
                                     <MuscleBadge
                                       muscleGroup={ex.muscleGroup}
                                       exerciseName={ex.name}
                                     />
+
                                     {ex.notes && (
-                                      <p className="text-[11px] text-[#007BFF] mt-0.5">
+                                      <p className="text-[11px] text-[#9CA3AF] mt-1">
                                         {ex.notes}
                                       </p>
                                     )}
@@ -830,7 +882,7 @@ export default function SplitEditorModal({
                                       onClick={() =>
                                         handleMoveExercise(idx, exIdx, -1)
                                       }
-                                      className="p-1 text-[#9CA3AF] hover:text-white disabled:opacity-25"
+                                      className="flex h-7 w-7 items-center justify-center rounded-lg text-[#6B7280] hover:bg-[#232632] hover:text-white disabled:opacity-20 transition"
                                       aria-label="Move exercise up"
                                     >
                                       <ArrowUp className="w-3.5 h-3.5" />
@@ -843,7 +895,7 @@ export default function SplitEditorModal({
                                       onClick={() =>
                                         handleMoveExercise(idx, exIdx, 1)
                                       }
-                                      className="p-1 text-[#9CA3AF] hover:text-white disabled:opacity-25"
+                                      className="flex h-7 w-7 items-center justify-center rounded-lg text-[#6B7280] hover:bg-[#232632] hover:text-white disabled:opacity-20 transition"
                                       aria-label="Move exercise down"
                                     >
                                       <ArrowDown className="w-3.5 h-3.5" />
@@ -853,7 +905,7 @@ export default function SplitEditorModal({
                                       onClick={() =>
                                         handleRemoveExercise(idx, exIdx)
                                       }
-                                      className="p-1 text-[#9CA3AF] hover:text-red-400"
+                                      className="flex h-7 w-7 items-center justify-center rounded-lg text-[#6B7280] hover:bg-[#EF4444]/12 hover:text-[#EF4444] transition"
                                       aria-label="Remove exercise"
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
@@ -863,7 +915,7 @@ export default function SplitEditorModal({
                               ))}
                             </div>
                           ) : (
-                            <p className="text-xs text-[#9CA3AF] text-center py-2">
+                            <p className="text-xs text-[#6B7280] text-center py-2">
                               No exercises added for {day.dayOfWeek} yet.
                             </p>
                           )}
@@ -884,12 +936,12 @@ export default function SplitEditorModal({
         </form>
 
         {/* Footer Actions */}
-        <div className="flex items-center gap-3 px-5 py-4 bg-[#1E1E1E] border-t border-[#2A2A2A] shrink-0">
+        <div className="flex items-center gap-2.5 px-5 py-4 bg-[#14161D] border-t border-[#22252F] shrink-0">
           <button
             type="button"
             disabled={isSubmitting}
             onClick={onClose}
-            className="flex-1 py-2.5 rounded-xl bg-[#121212] border border-[#2A2A2A] text-sm font-medium text-[#9CA3AF] hover:text-white disabled:opacity-50"
+            className="flex-1 min-h-[48px] rounded-xl bg-[#1A1D26] hover:bg-[#222633] border border-[#2A2E3B] text-sm font-medium text-[#D1D5DB] hover:text-white active:scale-[0.98] transition disabled:opacity-50"
           >
             Cancel
           </button>
@@ -897,7 +949,7 @@ export default function SplitEditorModal({
             type="submit"
             form="split-editor-form"
             disabled={isSubmitting}
-            className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#007BFF] hover:bg-[#0069D9] text-sm font-semibold text-white disabled:opacity-60"
+            className="flex-1 min-h-[48px] flex items-center justify-center gap-2 rounded-xl bg-pxs-accent hover:brightness-110 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(var(--pxs-accent-rgb),0.28),inset_0_1px_0_rgba(255,255,255,0.2)] active:scale-[0.98] transition disabled:opacity-60"
           >
             {isSubmitting ? (
               <>
@@ -905,7 +957,7 @@ export default function SplitEditorModal({
                 <span>Saving...</span>
               </>
             ) : (
-              <span>{isEditing ? 'Save Split' : 'Create Split'}</span>
+              <span>{isEditing ? "Save Split" : "Create Split"}</span>
             )}
           </button>
         </div>

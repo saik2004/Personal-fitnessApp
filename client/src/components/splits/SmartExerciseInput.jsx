@@ -76,10 +76,10 @@ export default function SmartExerciseInput({ libraryExercises = [], onAdd }) {
   return (
     <div
       ref={containerRef}
-      className="space-y-2.5 pt-2 border-t border-[#2A2A2A]"
+      className="space-y-2.5 pt-2.5 border-t border-[#22252F]"
     >
       <div className="relative">
-        <Search className="w-3.5 h-3.5 text-[#9CA3AF] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <Search className="w-3.5 h-3.5 text-[#6B7280] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
         <input
           type="text"
           value={query}
@@ -96,47 +96,49 @@ export default function SmartExerciseInput({ libraryExercises = [], onAdd }) {
             }
           }}
           placeholder="Search library or type custom exercise..."
-          className="w-full pl-8 pr-3 py-2 rounded-xl bg-[#121212] border border-[#2A2A2A] text-xs text-white placeholder-[#9CA3AF]/70 focus:outline-none focus:border-[#007BFF]"
+          className="min-h-[40px] w-full pl-9 pr-3 py-2 rounded-xl bg-[#181B23] border border-[#282C38] text-xs font-medium text-white placeholder-[#6B7280] focus:outline-none focus:border-pxs-accent transition"
         />
 
         {/* Auto-suggest dropdown */}
         {showDropdown && suggestions.length > 0 && (
-          <div className="absolute left-0 right-0 mt-1 z-30 bg-[#1E1E1E] border border-[#2A2A2A] rounded-xl shadow-xl max-h-48 overflow-y-auto divide-y divide-[#2A2A2A]">
+          <div className="absolute left-0 right-0 mt-1.5 z-30 bg-[#181B23] border border-[#2E3342] rounded-xl shadow-[0_16px_40px_rgba(0,0,0,0.75)] max-h-48 overflow-y-auto no-scrollbar divide-y divide-[#22252F]">
             {suggestions.map((ex) => {
-              const barColor = MUSCLE_COLORS?.[ex.muscleGroup] || '#007BFF';
+              const barColor = MUSCLE_COLORS?.[ex.muscleGroup] || 'var(--pxs-accent)';
               return (
                 <button
                   key={ex._id}
                   type="button"
                   onClick={() => handleSelectSuggestion(ex)}
-                  className="w-full px-3 py-2 text-left hover:bg-[#2A2A2A]/70 transition-colors flex items-center justify-between gap-2"
+                  className="w-full px-3 py-2.5 text-left hover:bg-[#222633] active:bg-[#282C3B] transition-colors flex items-center justify-between gap-2.5"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span
-                        className="inline-flex gap-0.5 shrink-0"
+                        className="inline-flex items-center gap-[2px] shrink-0"
                         aria-hidden="true"
                       >
                         <span
-                          className="w-0.5 h-2.5 rounded-full"
+                          className="w-[2.5px] h-2.5 rounded-full"
                           style={{ backgroundColor: barColor }}
                         />
                         <span
-                          className="w-0.5 h-2.5 rounded-full"
+                          className="w-[2.5px] h-2.5 rounded-full opacity-80"
                           style={{ backgroundColor: barColor }}
                         />
                         <span
-                          className="w-0.5 h-2.5 rounded-full"
+                          className="w-[2.5px] h-2.5 rounded-full opacity-55"
                           style={{ backgroundColor: barColor }}
                         />
                       </span>
-                      <span className="text-[11px] font-semibold text-white">
+                      <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-white">
                         {ex.muscleGroup}
                       </span>
                     </div>
-                    <p className="text-xs text-[#9CA3AF] truncate">{ex.name}</p>
+                    <p className="text-xs font-medium text-[#D1D5DB] truncate mt-0.5">
+                      {ex.name}
+                    </p>
                   </div>
-                  <span className="text-[10px] text-[#007BFF] font-medium shrink-0">
+                  <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] px-2 py-0.5 rounded-md bg-[#12141B] border border-[#282C38] text-[#9CA3AF] shrink-0">
                     Library
                   </span>
                 </button>
@@ -148,19 +150,19 @@ export default function SmartExerciseInput({ libraryExercises = [], onAdd }) {
 
       {/* Muscle group selector shown when typing a custom exercise */}
       {isCustomName && (
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
           {MUSCLE_GROUPS.map((group) => {
             const active = manualMuscle === group;
-            const color = MUSCLE_COLORS?.[group] || '#007BFF';
+            const color = MUSCLE_COLORS?.[group] || 'var(--pxs-accent)';
             return (
               <button
                 key={group}
                 type="button"
                 onClick={() => setManualMuscle(group)}
-                className={`shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
+                className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border active:scale-[0.96] transition ${
                   active
-                    ? 'bg-[#007BFF]/15 border-[#007BFF] text-white'
-                    : 'bg-[#121212] border-[#2A2A2A] text-[#9CA3AF]'
+                    ? 'bg-[#232735] border-[#43495E] text-white'
+                    : 'bg-[#161820] border-[#252935] text-[#9CA3AF] hover:text-white'
                 }`}
               >
                 <span
@@ -187,13 +189,13 @@ export default function SmartExerciseInput({ libraryExercises = [], onAdd }) {
             }
           }}
           placeholder="Optional sets/reps (e.g. 3 x 8-12)"
-          className="flex-1 px-3 py-2 rounded-xl bg-[#121212] border border-[#2A2A2A] text-xs text-white placeholder-[#9CA3AF]/60 focus:outline-none focus:border-[#007BFF]"
+          className="min-h-[40px] flex-1 px-3 py-2 rounded-xl bg-[#181B23] border border-[#282C38] text-xs font-medium text-white placeholder-[#6B7280] focus:outline-none focus:border-pxs-accent transition"
         />
         <button
           type="button"
           onClick={handleAdd}
           disabled={!query.trim()}
-          className="flex items-center gap-1 px-3 py-2 rounded-xl bg-[#007BFF] hover:bg-[#0069D9] text-xs font-semibold text-white transition-colors disabled:opacity-40"
+          className="min-h-[40px] flex items-center gap-1 px-3.5 rounded-xl bg-pxs-accent hover:brightness-110 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(var(--pxs-accent-rgb),0.26),inset_0_1px_0_rgba(255,255,255,0.2)] active:scale-[0.97] transition disabled:opacity-40 disabled:shadow-none"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>Add</span>

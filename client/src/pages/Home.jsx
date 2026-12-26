@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   AlertCircle,
   RefreshCw,
@@ -8,16 +8,16 @@ import {
   RotateCcw,
   SkipForward,
   Loader2,
-} from 'lucide-react';
-import api from '../api/axios';
-import AppLoader from '../components/AppLoader';
-import { useAppStore } from '../store/useAppStore';
-import { useWorkoutStore } from '../store/useWorkoutStore';
-import TopNavBar from '../components/home/TopNavBar';
-import HeroCard from '../components/home/HeroCard';
-import QuickActionGrid from '../components/home/QuickActionGrid';
-import PickDayDrawer from '../components/home/PickDayDrawer';
-import JourneyModal from '../components/home/JourneyModal';
+} from "lucide-react";
+import api from "../api/axios";
+import AppLoader from "../components/AppLoader";
+import { useAppStore } from "../store/useAppStore";
+import { useWorkoutStore } from "../store/useWorkoutStore";
+import TopNavBar from "../components/home/TopNavBar";
+import HeroCard from "../components/home/HeroCard";
+import QuickActionGrid from "../components/home/QuickActionGrid";
+import PickDayDrawer from "../components/home/PickDayDrawer";
+import JourneyModal from "../components/home/JourneyModal";
 import {
   getCurrentMesocycleWeek,
   getNextMesocycleWeek,
@@ -25,28 +25,28 @@ import {
   isCurrentWeekZeroRir,
   getMondayYYYYMMDD,
   getRirBadgeClasses,
-} from '../utils/mesocycle';
+} from "../utils/mesocycle";
 
-const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const TWENTY_HOURS_MS = 20 * 60 * 60 * 1000;
 
 function getLocalDateString(date = new Date()) {
   const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 }
 
 function getFormattedTodayLabel() {
   return new Date().toLocaleDateString(undefined, {
-    weekday: 'long',
-    month: 'short',
-    day: 'numeric',
+    weekday: "long",
+    month: "short",
+    day: "numeric",
   });
 }
 
 function normalizeLabel(value) {
-  return String(value || '')
+  return String(value || "")
     .trim()
     .toLowerCase();
 }
@@ -75,7 +75,7 @@ function doesWorkoutMatchSplitDay(workout, splitDay, activeSplitId) {
   // Match by normalized label
   const loggedLabel = normalizeLabel(workout.splitDayLabel);
   const scheduledLabel = normalizeLabel(
-    splitDay.label || `${splitDay.dayOfWeek} Workout`
+    splitDay.label || `${splitDay.dayOfWeek} Workout`,
   );
 
   if (loggedLabel && scheduledLabel && loggedLabel === scheduledLabel) {
@@ -106,14 +106,14 @@ function doesDraftMatchSplitDay(draftInfo, splitDay, activeSplitId) {
     ) {
       return true;
     }
-    if (normalizeLabel(draftInfo.dayId) !== 'today') {
+    if (normalizeLabel(draftInfo.dayId) !== "today") {
       return false;
     }
   }
 
   const draftLabel = normalizeLabel(draftInfo.label);
   const scheduledLabel = normalizeLabel(
-    splitDay.label || `${splitDay.dayOfWeek} Workout`
+    splitDay.label || `${splitDay.dayOfWeek} Workout`,
   );
 
   return Boolean(draftLabel && scheduledLabel && draftLabel === scheduledLabel);
@@ -126,7 +126,7 @@ export default function Home() {
   const storeActiveSplit = useAppStore((s) => s.activeSplit);
   const setStoreActiveSplit = useAppStore((s) => s.setActiveSplit);
   const setStoreTodayCompleted = useAppStore(
-    (s) => s.setTodayWorkoutCompleted || s.setIsTodayWorkoutCompleted
+    (s) => s.setTodayWorkoutCompleted || s.setIsTodayWorkoutCompleted,
   );
   const setStoreTodayWorkout = useAppStore((s) => s.setTodayWorkout);
 
@@ -144,7 +144,7 @@ export default function Home() {
   const [activeSplit, setActiveSplit] = useState(storeActiveSplit || null);
   const [todayWorkouts, setTodayWorkouts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [pickDayOpen, setPickDayOpen] = useState(false);
   const [selectedDayKey, setSelectedDayKey] = useState(null);
 
@@ -159,8 +159,12 @@ export default function Home() {
     const draft = workoutStore?.draft || workoutStore;
     if (!draft) return { hasActiveDraft: false, draftInfo: null };
 
-    const startedAt = draft.startedAt ? new Date(draft.startedAt).getTime() : null;
-    const isExpired = startedAt ? Date.now() - startedAt > TWENTY_HOURS_MS : false;
+    const startedAt = draft.startedAt
+      ? new Date(draft.startedAt).getTime()
+      : null;
+    const isExpired = startedAt
+      ? Date.now() - startedAt > TWENTY_HOURS_MS
+      : false;
 
     if (isExpired) {
       return { hasActiveDraft: false, draftInfo: null };
@@ -172,11 +176,11 @@ export default function Home() {
       (exercises.length > 0 &&
         Boolean(
           draft.isActive ||
-            startedAt ||
-            draft.splitDayLabel ||
-            draft.splitDayId ||
-            draft.dayKey ||
-            draft.dayId
+          startedAt ||
+          draft.splitDayLabel ||
+          draft.splitDayId ||
+          draft.dayKey ||
+          draft.dayId,
         ));
 
     if (!hasContent) return { hasActiveDraft: false, draftInfo: null };
@@ -200,11 +204,13 @@ export default function Home() {
   // Clear expired draft if detected
   useEffect(() => {
     const draft = workoutStore?.draft || workoutStore;
-    const startedAt = draft?.startedAt ? new Date(draft.startedAt).getTime() : null;
+    const startedAt = draft?.startedAt
+      ? new Date(draft.startedAt).getTime()
+      : null;
     if (startedAt && Date.now() - startedAt > TWENTY_HOURS_MS) {
-      if (typeof workoutStore?.clearDraft === 'function') {
+      if (typeof workoutStore?.clearDraft === "function") {
         workoutStore.clearDraft();
-      } else if (typeof workoutStore?.resetWorkout === 'function') {
+      } else if (typeof workoutStore?.resetWorkout === "function") {
         workoutStore.resetWorkout();
       }
     }
@@ -213,15 +219,15 @@ export default function Home() {
   const hydrateHomeData = useCallback(
     async ({ silent = false } = {}) => {
       if (!silent) setLoading(true);
-      setError('');
+      setError("");
 
       const todayStr = getLocalDateString();
 
       try {
         const [splitsRes, workoutsRes, journeyResult] = await Promise.all([
-          api.get('/splits'),
-          api.get('/workouts', { params: { date: todayStr } }),
-          api.get('/journey').catch(() => null),
+          api.get("/splits"),
+          api.get("/workouts", { params: { date: todayStr } }),
+          api.get("/journey").catch(() => null),
         ]);
 
         // Normalize splits list and find active split
@@ -230,7 +236,7 @@ export default function Home() {
         const foundActive = splitsList.find((sp) => sp.isActive) || null;
 
         setActiveSplit(foundActive);
-        if (typeof setStoreActiveSplit === 'function') {
+        if (typeof setStoreActiveSplit === "function") {
           setStoreActiveSplit(foundActive);
         }
 
@@ -238,9 +244,9 @@ export default function Home() {
         const rawWorkouts = workoutsRes?.data?.data ?? workoutsRes?.data ?? [];
         const workoutsList = Array.isArray(rawWorkouts)
           ? rawWorkouts
-          : rawWorkouts && typeof rawWorkouts === 'object' && rawWorkouts._id
-          ? [rawWorkouts]
-          : [];
+          : rawWorkouts && typeof rawWorkouts === "object" && rawWorkouts._id
+            ? [rawWorkouts]
+            : [];
 
         // Keep chronological order (oldest first) for clean display
         const sortedWorkouts = [...workoutsList].sort((a, b) => {
@@ -252,22 +258,27 @@ export default function Home() {
         setTodayWorkouts(sortedWorkouts);
 
         const hasAnyCompleted = sortedWorkouts.length > 0;
-        if (typeof setStoreTodayCompleted === 'function') {
+        if (typeof setStoreTodayCompleted === "function") {
           setStoreTodayCompleted(hasAnyCompleted);
         }
-        if (typeof setStoreTodayWorkout === 'function') {
-          setStoreTodayWorkout(sortedWorkouts[sortedWorkouts.length - 1] || null);
+        if (typeof setStoreTodayWorkout === "function") {
+          setStoreTodayWorkout(
+            sortedWorkouts[sortedWorkouts.length - 1] || null,
+          );
         }
 
         // Update Journey stats without blocking Home if unavailable
-        if (journeyResult && typeof setJourneyStats === 'function') {
-          const jData = journeyResult?.data?.data ?? journeyResult?.data ?? null;
+        if (journeyResult && typeof setJourneyStats === "function") {
+          const jData =
+            journeyResult?.data?.data ?? journeyResult?.data ?? null;
           if (jData) setJourneyStats(jData);
         }
       } catch (err) {
-        console.error('Failed to hydrate Home Dashboard:', err);
+        console.error("Failed to hydrate Home Dashboard:", err);
         if (!silent) {
-          setError('Could not load your dashboard. Check if the server is running.');
+          setError(
+            "Could not load your dashboard. Check if the server is running.",
+          );
         }
       } finally {
         if (!silent) setLoading(false);
@@ -278,7 +289,7 @@ export default function Home() {
       setStoreTodayCompleted,
       setStoreTodayWorkout,
       setJourneyStats,
-    ]
+    ],
   );
 
   // Hydrate on mount
@@ -290,16 +301,16 @@ export default function Home() {
   useEffect(() => {
     const handleFocus = () => hydrateHomeData({ silent: true });
     const handleVisibility = () => {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === "visible") {
         hydrateHomeData({ silent: true });
       }
     };
 
-    window.addEventListener('focus', handleFocus);
-    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener("focus", handleFocus);
+    document.addEventListener("visibilitychange", handleVisibility);
     return () => {
-      window.removeEventListener('focus', handleFocus);
-      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener("focus", handleFocus);
+      document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, [hydrateHomeData]);
 
@@ -314,7 +325,7 @@ export default function Home() {
 
     const findByDay = (name) =>
       activeSplit.days.find(
-        (d) => d.dayOfWeek?.toLowerCase() === name.toLowerCase()
+        (d) => d.dayOfWeek?.toLowerCase() === name.toLowerCase(),
       ) || null;
 
     return {
@@ -330,7 +341,7 @@ export default function Home() {
       activeSplit.days.find(
         (d) =>
           (d._id && String(d._id) === String(selectedDayKey)) ||
-          normalizeLabel(d.dayOfWeek) === normalizeLabel(selectedDayKey)
+          normalizeLabel(d.dayOfWeek) === normalizeLabel(selectedDayKey),
       ) || null
     );
   }, [selectedDayKey, activeSplit]);
@@ -341,12 +352,13 @@ export default function Home() {
     }
     return (
       activeSplit.days.find((d) =>
-        doesDraftMatchSplitDay(draftInfo, d, activeSplit?._id)
+        doesDraftMatchSplitDay(draftInfo, d, activeSplit?._id),
       ) || null
     );
   }, [hasActiveDraft, draftInfo, activeSplit]);
 
-  const displayDay = selectedDay || (hasActiveDraft && draftDay ? draftDay : todayDay);
+  const displayDay =
+    selectedDay || (hasActiveDraft && draftDay ? draftDay : todayDay);
 
   const isDraftMatchingDisplayDay = useMemo(() => {
     if (!hasActiveDraft || !draftInfo) return false;
@@ -366,7 +378,7 @@ export default function Home() {
     }
 
     return todayWorkouts.some((log) =>
-      doesWorkoutMatchSplitDay(log, todayDay, activeSplit?._id)
+      doesWorkoutMatchSplitDay(log, todayDay, activeSplit?._id),
     );
   }, [todayWorkouts, todayDay, activeSplit]);
 
@@ -374,7 +386,7 @@ export default function Home() {
   const meso = activeSplit?.mesocycle;
   const currentWeek = getCurrentMesocycleWeek(meso);
   const nextWeek = getNextMesocycleWeek(meso);
-  const bannerKey = `${activeSplit?._id || 'none'}_${getMondayYYYYMMDD(new Date())}`;
+  const bannerKey = `${activeSplit?._id || "none"}_${getMondayYYYYMMDD(new Date())}`;
   const showWeekAdvanceBanner =
     Boolean(activeSplit?._id) &&
     isNewWeekPromptDue(meso) &&
@@ -383,7 +395,8 @@ export default function Home() {
   const isZeroRirComplete = isCurrentWeekZeroRir(meso);
 
   const handleMesoAction = async (payload) => {
-    if (!activeSplit?._id || typeof advanceSplitMesocycle !== 'function') return;
+    if (!activeSplit?._id || typeof advanceSplitMesocycle !== "function")
+      return;
     setBannerBusy(true);
     try {
       const updated = await advanceSplitMesocycle(activeSplit._id, payload);
@@ -392,7 +405,7 @@ export default function Home() {
       }
       setShowSkipDeloadPicker(false);
     } catch (err) {
-      console.error('Failed to advance mesocycle week:', err);
+      console.error("Failed to advance mesocycle week:", err);
     } finally {
       setBannerBusy(false);
     }
@@ -407,34 +420,35 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-[#121212] text-white pb-28">
+    <div className="min-h-dvh bg-[#060608] text-white pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]">
       <TopNavBar
         activeSplitName={activeSplit?.name}
         todayCompleted={todayWorkouts.length > 0}
       />
 
-      <main className="max-w-lg mx-auto px-4 pt-5 space-y-6">
-        {/* Subtle Date Header */}
+      <main className="max-w-lg mx-auto px-4 pt-4 space-y-5">
+        {/* Subtle Telemetry Date Header */}
         <div className="flex items-center justify-between px-0.5">
-          <p className="text-xs font-medium uppercase tracking-wider text-[#9CA3AF]">
+          <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] tabular-nums text-[#9CA3AF]">
             {getFormattedTodayLabel()}
           </p>
         </div>
 
         {loading ? (
-          <div className="py-12 flex items-center justify-center">
+          <div className="py-16 flex items-center justify-center">
             <AppLoader />
           </div>
         ) : error ? (
-          <div className="rounded-2xl bg-[#1E1E1E] border border-[#2A2A2A] p-5 text-center space-y-3">
-            <div className="w-10 h-10 rounded-full bg-[#EF4444]/15 text-[#EF4444] flex items-center justify-center mx-auto">
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-[#13151C] to-[#0F1014] border border-[#EF4444]/30 pxs-sheen p-5 text-center space-y-3.5">
+            <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#EF4444]/75 to-transparent" />
+            <div className="w-11 h-11 rounded-xl bg-[#EF4444]/10 border border-[#EF4444]/30 text-[#EF4444] flex items-center justify-center mx-auto">
               <AlertCircle className="w-5 h-5" />
             </div>
-            <p className="text-sm text-[#9CA3AF]">{error}</p>
+            <p className="text-sm text-[#D1D5DB] leading-relaxed">{error}</p>
             <button
               type="button"
               onClick={() => hydrateHomeData()}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#007BFF] hover:bg-[#0069D9] text-white text-sm font-semibold transition"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl bg-pxs-accent hover:brightness-110 text-white text-sm font-semibold shadow-[0_8px_24px_rgba(var(--pxs-accent-rgb),0.28),inset_0_1px_0_rgba(255,255,255,0.2)] active:scale-[0.98] transition"
             >
               <RefreshCw className="w-4 h-4" />
               Retry
@@ -444,32 +458,35 @@ export default function Home() {
           <>
             {/* Compact Dismissible Prompted Week Advance Banner */}
             {showWeekAdvanceBanner && (
-              <div className="rounded-2xl bg-[#1E1E1E] border border-[#007BFF]/40 p-3.5 space-y-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="space-y-1 min-w-0">
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-[#13151C] to-[#0F1014] border border-pxs-accent/35 pxs-sheen p-4 space-y-3">
+                <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[var(--pxs-accent)]/80 to-transparent" />
+                <div className="pointer-events-none absolute -top-10 -right-10 w-28 h-28 rounded-full bg-pxs-accent/12 blur-2xl" />
+
+                <div className="relative flex items-start justify-between gap-2.5">
+                  <div className="space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#4DA3FF]">
+                      <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] tabular-nums text-pxs-accent">
                         Meso {meso?.cycleNumber || 1} · New Week
                       </span>
                       <span
-                        className={`inline-flex items-center px-1.5 py-0.5 rounded-full border text-[10px] font-medium ${getRirBadgeClasses(
-                          currentWeek
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full border font-mono text-[10px] font-semibold uppercase tracking-[0.1em] tabular-nums ${getRirBadgeClasses(
+                          currentWeek,
                         )}`}
                       >
-                        Wk {(Number(meso?.currentWeekIndex) || 0) + 1} ·{' '}
+                        Wk {(Number(meso?.currentWeekIndex) || 0) + 1} ·{" "}
                         {currentWeek.label}
                       </span>
                     </div>
-                    <p className="text-xs text-neutral-200 leading-relaxed">
+                    <p className="text-xs text-[#D1D5DB] leading-relaxed tabular-nums">
                       {isZeroRirComplete
-                        ? '0 RIR week complete'
+                        ? "0 RIR week complete"
                         : nextWeek
-                        ? `Week ${(Number(meso?.currentWeekIndex) || 0) + 1} (${currentWeek.label}) done — Move to Week ${
-                            (Number(meso?.currentWeekIndex) || 0) + 2
-                          } (${nextWeek.label})?`
-                        : `Final week (${currentWeek.label}) done — Start Mesocycle ${
-                            (meso?.cycleNumber || 1) + 1
-                          }?`}
+                          ? `Week ${(Number(meso?.currentWeekIndex) || 0) + 1} (${currentWeek.label}) done — Move to Week ${
+                              (Number(meso?.currentWeekIndex) || 0) + 2
+                            } (${nextWeek.label})?`
+                          : `Final week (${currentWeek.label}) done — Start Mesocycle ${
+                              (meso?.cycleNumber || 1) + 1
+                            }?`}
                     </p>
                   </div>
 
@@ -477,21 +494,21 @@ export default function Home() {
                     type="button"
                     disabled={bannerBusy}
                     onClick={() => dismissMesoBanner(activeSplit._id)}
-                    className="p-1 rounded-lg text-[#9CA3AF] hover:text-white hover:bg-[#2A2A2A] shrink-0"
+                    className="w-11 h-11 -mr-1.5 -mt-1.5 rounded-xl bg-[#171920] hover:bg-[#1E212B] border border-[#22252F] hover:border-[#2F3342] pxs-sheen text-[#9CA3AF] hover:text-white flex items-center justify-center shrink-0 active:scale-[0.98] transition disabled:opacity-50"
                     aria-label="Dismiss week prompt"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="relative flex flex-wrap items-center gap-2">
                   {isZeroRirComplete ? (
                     <>
                       <button
                         type="button"
                         disabled={bannerBusy}
-                        onClick={() => handleMesoAction({ action: 'advance' })}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white transition disabled:opacity-50"
+                        onClick={() => handleMesoAction({ action: "advance" })}
+                        className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 rounded-xl bg-[#34D399]/15 hover:bg-[#34D399]/22 border border-[#34D399]/35 text-[#34D399] text-xs font-semibold active:scale-[0.98] transition disabled:opacity-50"
                       >
                         {bannerBusy ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -499,7 +516,9 @@ export default function Home() {
                           <ArrowRight className="w-3.5 h-3.5" />
                         )}
                         <span>
-                          {nextWeek?.type === 'deload' ? 'Start Deload' : 'Advance'}
+                          {nextWeek?.type === "deload"
+                            ? "Start Deload"
+                            : "Advance"}
                         </span>
                       </button>
 
@@ -510,7 +529,7 @@ export default function Home() {
                           setCustomStartRir(meso?.startRir ?? 3);
                           setShowSkipDeloadPicker((prev) => !prev);
                         }}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#007BFF] hover:bg-[#0069D9] text-xs font-semibold text-white transition disabled:opacity-50"
+                        className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 rounded-xl bg-pxs-accent hover:brightness-110 text-white text-xs font-semibold shadow-[0_8px_20px_rgba(var(--pxs-accent-rgb),0.28),inset_0_1px_0_rgba(255,255,255,0.2)] active:scale-[0.98] transition disabled:opacity-50"
                       >
                         <SkipForward className="w-3.5 h-3.5" />
                         <span>Skip Deload → New Meso</span>
@@ -519,8 +538,8 @@ export default function Home() {
                       <button
                         type="button"
                         disabled={bannerBusy}
-                        onClick={() => handleMesoAction({ action: 'repeat' })}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#121212] border border-[#2A2A2A] hover:border-[#3A3A3A] text-xs font-medium text-[#9CA3AF] hover:text-white transition disabled:opacity-50"
+                        onClick={() => handleMesoAction({ action: "repeat" })}
+                        className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 rounded-xl bg-[#0B0D11] hover:bg-[#171920] border border-[#22252F] hover:border-[#2F3342] font-mono text-[10px] uppercase tracking-[0.12em] font-semibold text-[#9CA3AF] hover:text-white active:scale-[0.98] transition disabled:opacity-50"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         <span>Repeat 0 RIR</span>
@@ -531,8 +550,8 @@ export default function Home() {
                       <button
                         type="button"
                         disabled={bannerBusy}
-                        onClick={() => handleMesoAction({ action: 'advance' })}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#007BFF] hover:bg-[#0069D9] text-xs font-semibold text-white transition disabled:opacity-50"
+                        onClick={() => handleMesoAction({ action: "advance" })}
+                        className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-pxs-accent hover:brightness-110 text-white text-xs font-semibold shadow-[0_8px_20px_rgba(var(--pxs-accent-rgb),0.28),inset_0_1px_0_rgba(255,255,255,0.2)] active:scale-[0.98] transition disabled:opacity-50"
                       >
                         {bannerBusy ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -545,8 +564,8 @@ export default function Home() {
                       <button
                         type="button"
                         disabled={bannerBusy}
-                        onClick={() => handleMesoAction({ action: 'repeat' })}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#121212] border border-[#2A2A2A] hover:border-[#3A3A3A] text-xs font-medium text-[#9CA3AF] hover:text-white transition disabled:opacity-50"
+                        onClick={() => handleMesoAction({ action: "repeat" })}
+                        className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 rounded-xl bg-[#0B0D11] hover:bg-[#171920] border border-[#22252F] hover:border-[#2F3342] font-mono text-[10px] uppercase tracking-[0.12em] font-semibold text-[#9CA3AF] hover:text-white active:scale-[0.98] transition disabled:opacity-50"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         <span>Repeat</span>
@@ -556,17 +575,19 @@ export default function Home() {
                 </div>
 
                 {showSkipDeloadPicker && (
-                  <div className="pt-2.5 border-t border-[#2A2A2A] flex flex-wrap items-center gap-2">
-                    <span className="text-[11px] text-[#9CA3AF]">Start RIR:</span>
+                  <div className="relative rounded-xl bg-[#0B0D11]/90 border border-[#22252F] p-3 flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#9CA3AF]">
+                      Start RIR:
+                    </span>
                     {[2, 3, 4].map((preset) => (
                       <button
                         key={preset}
                         type="button"
                         onClick={() => setCustomStartRir(preset)}
-                        className={`px-2 py-1 rounded-lg border text-[11px] font-medium tabular-nums transition ${
+                        className={`min-h-[44px] px-3 rounded-lg border font-mono text-[11px] font-semibold tabular-nums active:scale-[0.96] transition ${
                           customStartRir === preset
-                            ? 'bg-[#007BFF]/20 border-[#007BFF] text-white'
-                            : 'bg-[#121212] border-[#2A2A2A] text-[#9CA3AF]'
+                            ? "bg-pxs-accent/15 border-pxs-accent/50 text-white"
+                            : "bg-[#171920] border-[#22252F] hover:border-[#2F3342] text-[#9CA3AF] hover:text-white"
                         }`}
                       >
                         {preset} RIR
@@ -579,22 +600,25 @@ export default function Home() {
                       value={customStartRir}
                       onChange={(e) =>
                         setCustomStartRir(
-                          Math.max(0, Math.min(10, Number(e.target.value) || 0))
+                          Math.max(
+                            0,
+                            Math.min(10, Number(e.target.value) || 0),
+                          ),
                         )
                       }
-                      className="w-12 px-2 py-1 rounded-lg bg-[#121212] border border-[#2A2A2A] text-[11px] text-center tabular-nums text-white focus:outline-none focus:border-[#007BFF]"
+                      className="w-14 min-h-[44px] px-2 rounded-lg bg-[#171920] border border-[#22252F] font-mono text-xs font-semibold text-center tabular-nums text-white focus:outline-none focus:border-pxs-accent transition"
                     />
                     <button
                       type="button"
                       disabled={bannerBusy}
                       onClick={() =>
                         handleMesoAction({
-                          action: 'skip_deload_new_cycle',
+                          action: "skip_deload_new_cycle",
                           newStartRir: customStartRir,
                           includeDeload: meso?.includeDeload ?? true,
                         })
                       }
-                      className="px-2.5 py-1 rounded-lg bg-[#007BFF] hover:bg-[#0069D9] text-[11px] font-semibold text-white"
+                      className="min-h-[44px] px-3.5 rounded-xl bg-pxs-accent hover:brightness-110 text-white text-xs font-semibold tabular-nums shadow-[0_6px_18px_rgba(var(--pxs-accent-rgb),0.26),inset_0_1px_0_rgba(255,255,255,0.2)] active:scale-[0.98] transition disabled:opacity-50"
                     >
                       Start Meso {(meso?.cycleNumber || 1) + 1}
                     </button>
@@ -630,7 +654,7 @@ export default function Home() {
       <PickDayDrawer
         isOpen={pickDayOpen}
         onClose={() => setPickDayOpen(false)}
-        splitName={activeSplit?.name || 'Active Split'}
+        splitName={activeSplit?.name || "Active Split"}
         days={activeSplit?.days || []}
         onSelectDay={handleSelectDay}
       />
