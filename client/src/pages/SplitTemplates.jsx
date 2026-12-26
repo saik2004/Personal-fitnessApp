@@ -9,12 +9,243 @@ import {
   ChevronDown,
   ChevronUp,
   AlertCircle,
+  SlidersHorizontal,
+  X,
+  ArrowRight,
+  RotateCcw,
+  SkipForward,
+  Loader2,
 } from 'lucide-react';
 import api from '../api/axios';
 import AppLoader from '../components/AppLoader';
 import MuscleBadge from '../components/MuscleBadge';
 import SplitEditorModal from '../components/splits/SplitEditorModal';
 import useAppStore from '../store/useAppStore';
+import {
+  getCurrentMesocycleWeek,
+  getRirBadgeClasses,
+} from '../utils/mesocycle';
+
+function ManageWeekModal({ split, onClose, onUpdated }) {
+  const advanceSplitMesocycle = useAppStore((s) => s.advanceSplitMesocycle);
+  const meso = split?.mesocycle;
+
+  const [newStartRir, setNewStartRir] = useState(meso?.startRir ?? 3);
+  const [includeDeload, setIncludeDeload] = useState(meso?.includeDeload ?? true);
+  const [showNewMeso, setShowNewMeso] = useState(false);
+  const [isBusy, setIsBusy] = useState(false);
+  const [modalError, setModalError] = useState('');
+
+  useEffect(() => {
+    if (!split) return;
+    setNewStartRir(split?.mesocycle?.startRir ?? 3);
+    setIncludeDeload(split?.mesocycle?.includeDeload ?? true);
+    setShowNewMeso(false);
+    setModalError('');
+  }, [split]);
+
+  if (!split || !meso?.enabled) return null;
+
+  const currentWeek = getCurrentMesocycleWeek(meso);
+  const totalWeeks = meso?.weeks?.length || 0;
+  const currentWkNum = (Number(meso?.currentWeekIndex) || 0) + 1;
+
+  const runAction = async (payload) => {
+    setIsBusy(true);
+    setModalError('');
+    try {
+      const updated = await advanceSplitMesocycle(split._id, payload);
+      if (updated) {
+        onUpdated(updated);
+      }
+      onClose();
+    } catch (err) {
+      setModalError(err.message || 'Failed to update mesocycle week.');
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 p-0 sm:p-4"
+      onClick={() => !isBusy && onClose()}
+    >
+      <div
+        className="w-full max-w-sm bg-[#1E1E1E] border border-[#2A2A2A] rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between px-4 py-3.5 border-b border-[#2A2A2A]">
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold text-white truncate">
+              Manage Mesocycle Week
+            </h3>
+            <p className="text-[11px] text-[#9CA3AF] truncate tabular-nums">
+              {split.name} · Meso {meso.cycleNumber || 1} · Wk {currentWkNum}/
+              {totalWeeks}
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-[#9CA3AF] hover:text-white hover:bg-[#2A2A2A]"
+            aria-label="Close manage week modal"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="p-4 space-y-3.5">
+          {modalError && (
+            <div className="px-3 py-2 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-400">
+              {modalError}
+            </div>
+          )}
+
+          {/* Current Rule */}
+          <div className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#121212] border border-[#2A2A2A]">
+            <span className="text-xs text-[#9CA3AF]">Current Rule</span>
+            <span
+              className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-xs font-medium ${getRirBadgeClasses(
+                currentWeek
+              )}`}
+            >
+              {currentWeek?.label || '—'}
+            </span>
+          </div>
+
+          {/* Advance / Repeat */}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={() => runAction({ action: 'advance' })}
+              className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#007BFF] hover:bg-[#0069D9] text-xs font-semibold text-white transition-colors disabled:opacity-50"
+            >
+              {isBusy ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <ArrowRight className="w-3.5 h-3.5" />
+              )}
+              <span>Advance Week</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={() => runAction({ action: 'repeat' })}
+              className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#121212] border border-[#2A2A2A] hover:border-[#3A3A3A] text-xs font-medium text-white transition-colors disabled:opacity-50"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-[#9CA3AF]" />
+              <span>Repeat Week</span>
+            </button>
+          </div>
+
+          {/* Skip Deload -> New Mesocycle */}
+          <div className="rounded-xl bg-[#121212] border border-[#2A2A2A] p-3">
+            <button
+              type="button"
+              onClick={() => setShowNewMeso((prev) => !prev)}
+              className="w-full flex items-center justify-between text-left text-xs font-medium text-white"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <SkipForward className="w-3.5 h-3.5 text-[#007BFF]" />
+                <span>Skip Deload → New Mesocycle</span>
+              </span>
+              <span className="text-[11px] text-[#9CA3AF]">
+                {showNewMeso ? 'Hide' : 'Set RIR'}
+              </span>
+            </button>
+
+            {showNewMeso && (
+              <div className="mt-3 pt-3 border-t border-[#2A2A2A] space-y-2.5">
+                <div className="flex items-center gap-2">
+                  <div className="flex-1">
+                    <label className="block text-[11px] text-[#9CA3AF] mb-1">
+                      Starting RIR
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={10}
+                      value={newStartRir}
+                      onChange={(e) =>
+                        setNewStartRir(
+                          Math.max(0, Math.min(10, Number(e.target.value) || 0))
+                        )
+                      }
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#1E1E1E] border border-[#2A2A2A] text-xs tabular-nums text-white focus:outline-none focus:border-[#007BFF]"
+                    />
+                  </div>
+                  <div className="pt-4">
+                    <button
+                      type="button"
+                      onClick={() => setIncludeDeload((prev) => !prev)}
+                      className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-medium transition-colors ${
+                        includeDeload
+                          ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
+                          : 'bg-[#1E1E1E] border-[#2A2A2A] text-[#9CA3AF]'
+                      }`}
+                    >
+                      Deload: {includeDeload ? 'ON' : 'OFF'}
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() =>
+                    runAction({
+                      action: 'skip_deload_new_cycle',
+                      newStartRir,
+                      includeDeload,
+                    })
+                  }
+                  className="w-full py-2 rounded-lg bg-[#007BFF]/20 hover:bg-[#007BFF]/30 text-xs font-semibold text-[#4DA3FF] transition-colors disabled:opacity-50"
+                >
+                  Start Meso {(meso.cycleNumber || 1) + 1} at {newStartRir} RIR
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Jump to Week */}
+          <div className="space-y-2">
+            <p className="text-[11px] font-medium text-[#9CA3AF]">
+              Jump to Week
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {(meso.weeks || []).map((week, idx) => {
+                const isCurrent = idx === (Number(meso.currentWeekIndex) || 0);
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    disabled={isBusy || isCurrent}
+                    onClick={() =>
+                      runAction({ action: 'jump', targetWeekIndex: idx })
+                    }
+                    className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-medium tabular-nums transition-colors ${
+                      isCurrent
+                        ? 'bg-[#007BFF]/20 border-[#007BFF] text-white'
+                        : 'bg-[#121212] border-[#2A2A2A] text-[#9CA3AF] hover:text-white hover:border-[#3A3A3A]'
+                    }`}
+                  >
+                    Wk {idx + 1} · {week.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function SplitTemplates() {
   const exercises = useAppStore((s) => s.exercises || []);
@@ -28,6 +259,7 @@ export default function SplitTemplates() {
   const [expandedSplitId, setExpandedSplitId] = useState(null);
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingSplit, setEditingSplit] = useState(null);
+  const [managingWeekSplit, setManagingWeekSplit] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [confirmDeleteSplit, setConfirmDeleteSplit] = useState(null);
 
@@ -99,6 +331,15 @@ export default function SplitTemplates() {
     syncActiveSplitToStore(nextSplits);
   };
 
+  const handleMesocycleUpdated = (updatedSplit) => {
+    if (!updatedSplit?._id) return;
+    const nextSplits = splits.map((s) =>
+      s._id === updatedSplit._id ? updatedSplit : s
+    );
+    setSplits(nextSplits);
+    syncActiveSplitToStore(nextSplits);
+  };
+
   const handleSetActive = async (split) => {
     if (!split?._id || split.isActive) return;
     setBusyId(split._id);
@@ -148,6 +389,15 @@ export default function SplitTemplates() {
             notes: ex.notes || '',
           })),
         })),
+        ...(split?.mesocycle?.enabled
+          ? {
+              mesocycle: {
+                ...split.mesocycle,
+                currentWeekIndex: 0,
+                weekStartedAt: null,
+              },
+            }
+          : {}),
       };
 
       const res = await api.post('/splits', payload);
@@ -262,6 +512,10 @@ export default function SplitTemplates() {
             const trainingDaysCount = (split.days || []).filter(
               (d) => !d.isRest
             ).length;
+            const meso = split?.mesocycle;
+            const currentWeek = getCurrentMesocycleWeek(meso);
+            const totalWeeks = meso?.weeks?.length || 0;
+            const currentWkNum = (Number(meso?.currentWeekIndex) || 0) + 1;
 
             return (
               <div
@@ -291,6 +545,24 @@ export default function SplitTemplates() {
                           </span>
                         )}
                       </div>
+
+                      {/* Compact Mesocycle Status Line */}
+                      {meso?.enabled && currentWeek && (
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] tabular-nums text-[#9CA3AF]">
+                          <span>
+                            Meso {meso.cycleNumber || 1} · Wk {currentWkNum}/
+                            {totalWeeks} · Rule:
+                          </span>
+                          <span
+                            className={`inline-flex items-center px-1.5 py-0.5 rounded-full border text-[10px] font-medium ${getRirBadgeClasses(
+                              currentWeek
+                            )}`}
+                          >
+                            {currentWeek.label}
+                          </span>
+                        </div>
+                      )}
+
                       <p className="text-xs text-[#9CA3AF] mt-0.5">
                         {trainingDaysCount} training{' '}
                         {trainingDaysCount === 1 ? 'day' : 'days'} / week
@@ -350,6 +622,18 @@ export default function SplitTemplates() {
                     )}
 
                     <div className="flex items-center gap-1.5">
+                      {meso?.enabled && (
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => setManagingWeekSplit(split)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#121212] border border-[#2A2A2A] text-[11px] font-medium text-white hover:border-[#007BFF]/60 transition-colors"
+                          title="Manage mesocycle week"
+                        >
+                          <SlidersHorizontal className="w-3 h-3 text-[#007BFF]" />
+                          <span>Week</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         disabled={isBusy}
@@ -451,6 +735,13 @@ export default function SplitTemplates() {
         split={editingSplit}
         libraryExercises={exercises}
         onSaved={handleSaved}
+      />
+
+      {/* Manage Mesocycle Week Modal */}
+      <ManageWeekModal
+        split={managingWeekSplit}
+        onClose={() => setManagingWeekSplit(null)}
+        onUpdated={handleMesocycleUpdated}
       />
 
       {/* Delete Confirmation Modal */}

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import MuscleBadge from '../MuscleBadge';
 import { getMuscleColor } from '../../config/muscleColors';
+import { getRirBadgeClasses } from '../../utils/mesocycle';
 
 function formatCardDate(dateStr, todayStr) {
   if (!dateStr) return '';
@@ -53,6 +54,26 @@ function formatCompletedTime(completedAt) {
   });
 }
 
+function formatSnapshotPill(snapshot) {
+  if (!snapshot) return null;
+  const isDeload =
+    snapshot.phaseType === 'deload' ||
+    String(snapshot.label || '').toLowerCase().includes('deload');
+
+  if (isDeload) {
+    return snapshot.cycleNumber ? `Meso ${snapshot.cycleNumber} · Deload` : 'Deload';
+  }
+
+  const rirText =
+    snapshot.label ||
+    (snapshot.targetRir !== undefined && snapshot.targetRir !== null
+      ? `${snapshot.targetRir} RIR`
+      : null);
+
+  if (!rirText) return null;
+  return snapshot.cycleNumber ? `Meso ${snapshot.cycleNumber} · ${rirText}` : rirText;
+}
+
 export default function WorkoutDayCard({
   workout,
   todayStr,
@@ -78,6 +99,8 @@ export default function WorkoutDayCard({
   ).slice(0, 5);
 
   const completedTime = formatCompletedTime(workout.completedAt);
+  const snapshot = workout?.mesocycleSnapshot || null;
+  const snapshotText = formatSnapshotPill(snapshot);
 
   return (
     <article className="overflow-hidden rounded-2xl border border-[#2A2A2A] bg-[#1E1E1E] transition-colors">
@@ -96,6 +119,15 @@ export default function WorkoutDayCard({
               <span className="inline-flex items-center gap-1 text-[11px] text-[#9CA3AF]/80">
                 <Clock className="h-3 w-3" />
                 {completedTime}
+              </span>
+            )}
+            {snapshot && snapshotText && (
+              <span
+                className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium tabular-nums ${getRirBadgeClasses(
+                  snapshot
+                )}`}
+              >
+                {snapshotText}
               </span>
             )}
           </div>

@@ -20,6 +20,11 @@ import EndSessionModal from "../components/workout/EndSessionModal";
 import useAppStore from "../store/useAppStore";
 import useWorkoutStore from "../store/useWorkoutStore";
 import useTimerStore from "../store/useTimerStore";
+import {
+  getCurrentMesocycleWeek,
+  getRirBadgeClasses,
+  buildMesocycleSnapshot,
+} from "../utils/mesocycle";
 
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const DRAFT_TTL_MS = 20 * 60 * 60 * 1000;
@@ -103,6 +108,7 @@ const findLastSessionForExercise = (workouts, exerciseId, exerciseName) => {
       return {
         date: log.date,
         splitDayLabel: log.splitDayLabel,
+        mesocycleSnapshot: log.mesocycleSnapshot || null,
         sets: matched.sets || [],
         note: matched.note || "",
         wasSwapped: Boolean(matched.wasSwapped),
@@ -670,7 +676,7 @@ export default function ActiveWorkout() {
     }
   };
 
-   const handleOpenVideo = (exercise) => {
+  const handleOpenVideo = (exercise) => {
     if (!exercise?.videoUrl) return;
 
     const appState = useAppStore.getState();
@@ -682,18 +688,19 @@ export default function ActiveWorkout() {
     };
 
     const actionName = [
-      'openVideoPopup',
-      'openVideo',
-      'openVideoPlayer',
-      'openVideoModal',
-      'showVideo',
-      'setVideoPopup',
-    ].find((name) => typeof appState[name] === 'function');
+      "openVideoPopup",
+      "openVideo",
+      "openVideoPlayer",
+      "openVideoModal",
+      "showVideo",
+      "setVideoPopup",
+    ].find((name) => typeof appState[name] === "function");
 
     if (actionName) {
       const fn = appState[actionName];
       const fnStr = fn.toString();
-      const expectsObject = /^\s*(async\s*)?\(\s*\{/.test(fnStr) || fn.length === 1;
+      const expectsObject =
+        /^\s*(async\s*)?\(\s*\{/.test(fnStr) || fn.length === 1;
 
       if (expectsObject) {
         fn(payload);
@@ -704,9 +711,9 @@ export default function ActiveWorkout() {
     }
 
     // Fallback: match whichever state shape exists in useAppStore
-    if ('videoPopup' in appState) {
+    if ("videoPopup" in appState) {
       useAppStore.setState({ videoPopup: payload });
-    } else if ('videoModal' in appState) {
+    } else if ("videoModal" in appState) {
       useAppStore.setState({ videoModal: payload });
     } else {
       useAppStore.setState({
@@ -718,7 +725,6 @@ export default function ActiveWorkout() {
       });
     }
   };
-
 
   const handleSwapOrAddSelect = async (picked) => {
     setLoadingPrev(true);
@@ -786,11 +792,14 @@ export default function ActiveWorkout() {
     setIsSaving(true);
     setSaveError("");
 
+    const mesocycleSnapshot = buildMesocycleSnapshot(activeSplit);
+
     const payload = {
       date: getLocalDateString(),
       splitId: sessionMeta.splitId || activeSplit?._id || null,
       splitDayLabel: sessionMeta.splitDayLabel || "Workout",
       completedAt: new Date().toISOString(),
+      mesocycleSnapshot,
       exercises: exercisesToSave.map((ex) => ({
         exerciseId: ex.exerciseId || null,
         name: ex.name,
@@ -825,6 +834,11 @@ export default function ActiveWorkout() {
           todayCompleted: true,
           todayWorkout: savedLog,
         });
+      }
+
+      // Refresh Journey Week Tracker immediately after saving workout
+      if (typeof appState.fetchJourneyStats === "function") {
+        await appState.fetchJourneyStats().catch(() => {});
       }
 
       setEndSessionModalOpen(false);
@@ -984,6 +998,8 @@ export default function ActiveWorkout() {
 
   const isFinishCard = currentIndex === exercises.length;
   const activeExercise = !isFinishCard ? exercises[currentIndex] : null;
+  const meso = activeSplit?.mesocycle;
+  const currentMesoWeek = getCurrentMesocycleWeek(meso);
 
   return (
     <div className="min-h-screen bg-[#121212] text-white pb-28">
@@ -1087,6 +1103,23 @@ export default function ActiveWorkout() {
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
       >
+        {/* Slim Current Weekly Rule Pill */}
+        {meso?.enabled && currentMesoWeek && (
+          <div className="mb-3 flex justify-center">
+            <div
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium tabular-nums ${getRirBadgeClasses(
+                currentMesoWeek,
+              )}`}
+            >
+              <span>
+                Meso {meso.cycleNumber || 1} · Wk{" "}
+                {(Number(meso.currentWeekIndex) || 0) + 1} · Target:{" "}
+                {currentMesoWeek.label}
+              </span>
+            </div>
+          </div>
+        )}
+
         <div
           className="transition-transform duration-150 ease-out"
           style={{

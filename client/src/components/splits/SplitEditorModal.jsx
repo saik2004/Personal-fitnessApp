@@ -8,10 +8,19 @@ import {
   ChevronUp,
   Trash2,
   Loader2,
+  Layers,
+  Plus,
+  RotateCcw,
 } from 'lucide-react';
 import api from '../../api/axios';
 import MuscleBadge from '../MuscleBadge';
 import SmartExerciseInput from './SmartExerciseInput';
+import {
+  createDefaultMesocycle,
+  generateMesocycleWeeks,
+  getRirBadgeClasses,
+  getMondayYYYYMMDD,
+} from '../../utils/mesocycle';
 
 const DAYS_OF_WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -56,6 +65,42 @@ function normalizeDays(existingDays) {
   });
 }
 
+function hydrateMesocycle(existingMeso) {
+  if (!existingMeso) return createDefaultMesocycle();
+  const startRir = existingMeso?.startRir ?? 3;
+  const includeDeload = existingMeso?.includeDeload ?? true;
+  const weeks =
+    Array.isArray(existingMeso?.weeks) && existingMeso.weeks.length > 0
+      ? existingMeso.weeks.map((w, idx) => ({
+          weekNumber: Number(w?.weekNumber) || idx + 1,
+          type: w?.type === 'deload' ? 'deload' : 'accumulation',
+          targetRir:
+            w?.type === 'deload'
+              ? null
+              : w?.targetRir !== undefined && w?.targetRir !== null
+              ? Number(w.targetRir)
+              : 0,
+          label:
+            w?.label ||
+            (w?.type === 'deload' ? 'Deload' : `${w?.targetRir ?? 0} RIR`),
+        }))
+      : generateMesocycleWeeks(startRir, includeDeload);
+
+  return {
+    enabled: Boolean(existingMeso?.enabled),
+    cycleNumber: Number(existingMeso?.cycleNumber) || 1,
+    name: existingMeso?.name || `Mesocycle ${existingMeso?.cycleNumber || 1}`,
+    startRir,
+    includeDeload,
+    currentWeekIndex: Math.min(
+      Number(existingMeso?.currentWeekIndex) || 0,
+      Math.max(0, weeks.length - 1)
+    ),
+    weekStartedAt: existingMeso?.weekStartedAt || getMondayYYYYMMDD(new Date()),
+    weeks,
+  };
+}
+
 export default function SplitEditorModal({
   isOpen,
   onClose,
@@ -67,6 +112,8 @@ export default function SplitEditorModal({
 
   const [name, setName] = useState('');
   const [days, setDays] = useState(buildDefaultDays);
+  const [mesocycle, setMesocycle] = useState(createDefaultMesocycle);
+  const [mesoExpanded, setMesoExpanded] = useState(false);
   const [expandedDay, setExpandedDay] = useState('Mon');
   const [draggedIndex, setDraggedIndex] = useState(null);
   const [dragOverIndex, setDragOverIndex] = useState(null);
@@ -78,9 +125,14 @@ export default function SplitEditorModal({
     if (split) {
       setName(split.name || '');
       setDays(normalizeDays(split.days));
+      const nextMeso = hydrateMesocycle(split?.mesocycle);
+      setMesocycle(nextMeso);
+      setMesoExpanded(Boolean(nextMeso.enabled));
     } else {
       setName('');
       setDays(buildDefaultDays());
+      setMesocycle(createDefaultMesocycle());
+      setMesoExpanded(false);
     }
     setExpandedDay('Mon');
     setDraggedIndex(null);
@@ -89,6 +141,92 @@ export default function SplitEditorModal({
   }, [isOpen, split]);
 
   if (!isOpen) return null;
+
+  // Mesocycle handlers
+  const handleToggleMeso = (nextEnabled) => {
+    setMesocycle((prev) => ({
+      ...prev,
+      enabled: nextEnabled,
+      weekStartedAt: prev.weekStartedAt || getMondayYYYYMMDD(new Date()),
+      weeks:
+        prev.weeks?.length > 0
+          ? prev.weeks
+          : generateMesocycleWeeks(prev.startRir, prev.includeDeload),
+    }));
+    if (nextEnabled) setMesoExpanded(true);
+  };
+
+  const handleRegenerateWeeks = (nextStartRir, nextIncludeDeload) => {
+    const generated = generateMesocycleWeeks(nextStartRir, nextIncludeDeload);
+    setMesocycle((prev) => ({
+      ...prev,
+      startRir: nextStartRir,
+      includeDeload: nextIncludeDeload,
+      weeks: generated,
+      currentWeekIndex: Math.min(
+        prev.currentWeekIndex || 0,
+        Math.max(0, generated.length - 1)
+      ),
+    }));
+  };
+
+  const handleWeekChange = (index, field, value) => {
+    setMesocycle((prev) => {
+      const nextWeeks = (prev.weeks || []).map((week, idx) => {
+        if (idx !== index) return week;
+        const updated = { ...week, [field]: value };
+        if (field === 'type') {
+          if (value === 'deload') {
+            updated.targetRir = null;
+            updated.label = 'Deload';
+          } else {
+            const fallbackRir = updated.targetRir ?? 2;
+            updated.targetRir = fallbackRir;
+            updated.label = `${fallbackRir} RIR`;
+          }
+        } else if (field === 'targetRir') {
+          const parsed =
+            value === '' ? null : Math.max(0, Math.min(10, Number(value)));
+          updated.targetRir = parsed;
+          if (updated.type === 'accumulation' && parsed !== null) {
+            updated.label = `${parsed} RIR`;
+          }
+        }
+        return updated;
+      });
+      return { ...prev, weeks: nextWeeks };
+    });
+  };
+
+  const handleAddWeek = () => {
+    setMesocycle((prev) => {
+      const nextNum = (prev.weeks?.length || 0) + 1;
+      return {
+        ...prev,
+        weeks: [
+          ...(prev.weeks || []),
+          { weekNumber: nextNum, type: 'accumulation', targetRir: 1, label: '1 RIR' },
+        ],
+      };
+    });
+  };
+
+  const handleRemoveWeek = (index) => {
+    setMesocycle((prev) => {
+      if ((prev.weeks?.length || 0) <= 1) return prev;
+      const filtered = prev.weeks
+        .filter((_, idx) => idx !== index)
+        .map((w, idx) => ({ ...w, weekNumber: idx + 1 }));
+      return {
+        ...prev,
+        weeks: filtered,
+        currentWeekIndex: Math.min(
+          prev.currentWeekIndex || 0,
+          Math.max(0, filtered.length - 1)
+        ),
+      };
+    });
+  };
 
   // Reorders day payloads while keeping fixed Mon–Sun dayOfWeek slots
   const reorderDaySchedules = (fromIdx, toIdx) => {
@@ -203,6 +341,21 @@ export default function SplitEditorModal({
         isRest: d.isRest,
         exercises: d.isRest ? [] : d.exercises,
       })),
+      mesocycle: {
+        ...mesocycle,
+        cycleNumber: Math.max(1, Number(mesocycle.cycleNumber) || 1),
+        name:
+          mesocycle.name?.trim() ||
+          `Mesocycle ${Math.max(1, Number(mesocycle.cycleNumber) || 1)}`,
+        weeks: (mesocycle.weeks || []).map((w, idx) => ({
+          weekNumber: idx + 1,
+          type: w.type === 'deload' ? 'deload' : 'accumulation',
+          targetRir: w.type === 'deload' ? null : Number(w.targetRir ?? 0),
+          label:
+            w.label?.trim() ||
+            (w.type === 'deload' ? 'Deload' : `${w.targetRir ?? 0} RIR`),
+        })),
+      },
     };
 
     try {
@@ -215,7 +368,9 @@ export default function SplitEditorModal({
       onClose();
     } catch (err) {
       setError(
-        err.response?.data?.message || 'Failed to save split. Please try again.'
+        err.response?.data?.message ||
+          err.message ||
+          'Failed to save split. Please try again.'
       );
     } finally {
       setIsSubmitting(false);
@@ -275,6 +430,221 @@ export default function SplitEditorModal({
               placeholder="e.g., 4-Day Upper / Lower"
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#1E1E1E] border border-[#2A2A2A] text-sm text-white placeholder-[#9CA3AF]/60 focus:outline-none focus:border-[#007BFF]"
             />
+          </div>
+
+          {/* Collapsible Mesocycle & Weekly RIR Section */}
+          <div className="rounded-2xl bg-[#1E1E1E] border border-[#2A2A2A] overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-3">
+              <button
+                type="button"
+                onClick={() => setMesoExpanded((prev) => !prev)}
+                className="flex-1 min-w-0 flex items-center gap-2.5 text-left"
+              >
+                <span className="w-8 h-8 rounded-lg bg-[#007BFF]/15 text-[#007BFF] flex items-center justify-center shrink-0">
+                  <Layers className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-white truncate">
+                    Mesocycle &amp; Weekly RIR
+                  </p>
+                  <p className="text-[11px] text-[#9CA3AF] truncate tabular-nums">
+                    {mesocycle.enabled
+                      ? `Meso ${mesocycle.cycleNumber} · ${mesocycle.weeks?.length || 0} weeks`
+                      : 'Optional RIR progression & deload rules'}
+                  </p>
+                </div>
+              </button>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={mesocycle.enabled}
+                  onClick={() => handleToggleMeso(!mesocycle.enabled)}
+                  className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
+                    mesocycle.enabled ? 'bg-[#007BFF]' : 'bg-[#2A2A2A]'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                      mesocycle.enabled ? 'translate-x-4.5' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMesoExpanded((prev) => !prev)}
+                  className="p-1 text-[#9CA3AF] hover:text-white"
+                  aria-label="Toggle mesocycle settings"
+                >
+                  {mesoExpanded ? (
+                    <ChevronUp className="w-4 h-4" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {mesoExpanded && (
+              <div className="px-3.5 pb-3.5 pt-3 border-t border-[#2A2A2A] space-y-3">
+                {/* Meso #, Starting RIR, Include Deload */}
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="block text-[11px] text-[#9CA3AF] mb-1">
+                      Meso #
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={mesocycle.cycleNumber}
+                      onChange={(e) => {
+                        const num = Math.max(1, Number(e.target.value) || 1);
+                        setMesocycle((prev) => ({
+                          ...prev,
+                          cycleNumber: num,
+                          name: /^Mesocycle\s+\d+$/i.test(prev.name || '')
+                            ? `Mesocycle ${num}`
+                            : prev.name,
+                        }));
+                      }}
+                      className="w-full px-2.5 py-2 rounded-xl bg-[#121212] border border-[#2A2A2A] text-xs tabular-nums text-white focus:outline-none focus:border-[#007BFF]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] text-[#9CA3AF] mb-1">
+                      Start RIR
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={10}
+                      value={mesocycle.startRir}
+                      onChange={(e) => {
+                        const nextStart = Math.max(
+                          0,
+                          Math.min(10, Number(e.target.value) || 0)
+                        );
+                        handleRegenerateWeeks(nextStart, mesocycle.includeDeload);
+                      }}
+                      className="w-full px-2.5 py-2 rounded-xl bg-[#121212] border border-[#2A2A2A] text-xs tabular-nums text-white focus:outline-none focus:border-[#007BFF]"
+                    />
+                  </div>
+
+                  <div className="flex flex-col justify-end">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleRegenerateWeeks(
+                          mesocycle.startRir,
+                          !mesocycle.includeDeload
+                        )
+                      }
+                      className={`w-full py-2 px-2 rounded-xl text-xs font-medium border transition-colors ${
+                        mesocycle.includeDeload
+                          ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
+                          : 'bg-[#121212] border-[#2A2A2A] text-[#9CA3AF]'
+                      }`}
+                    >
+                      Deload: {mesocycle.includeDeload ? 'ON' : 'OFF'}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Week Chain Preview */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-medium text-[#9CA3AF]">
+                      Week Chain Preview
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleRegenerateWeeks(
+                            mesocycle.startRir,
+                            mesocycle.includeDeload
+                          )
+                        }
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#121212] border border-[#2A2A2A] text-[11px] text-[#9CA3AF] hover:text-white"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>Reset</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleAddWeek}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#007BFF]/15 text-[11px] font-medium text-[#4DA3FF] hover:bg-[#007BFF]/25"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>Week</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    {(mesocycle.weeks || []).map((week, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-[#121212] border border-[#2A2A2A]"
+                      >
+                        <span className="text-[11px] font-medium tabular-nums text-[#9CA3AF] w-9 shrink-0">
+                          Wk {idx + 1}
+                        </span>
+
+                        <select
+                          value={week.type}
+                          onChange={(e) =>
+                            handleWeekChange(idx, 'type', e.target.value)
+                          }
+                          className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-[#1E1E1E] border border-[#2A2A2A] text-xs text-white focus:outline-none focus:border-[#007BFF]"
+                        >
+                          <option value="accumulation">Accumulation</option>
+                          <option value="deload">Deload</option>
+                        </select>
+
+                        {week.type === 'accumulation' ? (
+                          <input
+                            type="number"
+                            min={0}
+                            max={10}
+                            value={week.targetRir ?? 0}
+                            onChange={(e) =>
+                              handleWeekChange(idx, 'targetRir', e.target.value)
+                            }
+                            className="w-12 px-2 py-1 rounded-lg bg-[#1E1E1E] border border-[#2A2A2A] text-xs text-center tabular-nums text-white focus:outline-none focus:border-[#007BFF]"
+                            aria-label={`Week ${idx + 1} RIR`}
+                          />
+                        ) : (
+                          <span className="w-12 text-center text-xs text-[#9CA3AF]">
+                            —
+                          </span>
+                        )}
+
+                        <span
+                          className={`px-2 py-0.5 rounded-full border text-[10px] font-medium shrink-0 ${getRirBadgeClasses(
+                            week
+                          )}`}
+                        >
+                          {week.label}
+                        </span>
+
+                        <button
+                          type="button"
+                          disabled={(mesocycle.weeks?.length || 0) <= 1}
+                          onClick={() => handleRemoveWeek(idx)}
+                          className="p-1 text-[#9CA3AF] hover:text-red-400 disabled:opacity-25 shrink-0"
+                          aria-label={`Remove week ${idx + 1}`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="flex items-center justify-between">

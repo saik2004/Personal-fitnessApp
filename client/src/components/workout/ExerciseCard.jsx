@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import MuscleBadge from '../MuscleBadge';
 import { getMuscleColor } from '../../config/muscleColors';
+import { getRirBadgeClasses } from '../../utils/mesocycle';
 
 const formatDuration = (totalSeconds) => {
   if (!totalSeconds || totalSeconds <= 0) return null;
@@ -38,6 +39,7 @@ export default function ExerciseCard({
 
   const formattedRest = formatDuration(exercise.defaultRestSeconds);
   const accentColor = getMuscleColor(exercise.muscleGroup);
+  const prevSnapshot = previousSession?.mesocycleSnapshot || null;
 
   return (
     <div className="flex flex-col rounded-2xl bg-[#1E1E1E] border border-[#2A2A2A] overflow-hidden shadow-lg">
@@ -109,7 +111,20 @@ export default function ExerciseCard({
             <span>Previous Session</span>
           </div>
           {previousSession?.date && (
-            <span className="text-[11px] text-[#9CA3AF]">{previousSession.date}</span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] tabular-nums text-[#9CA3AF]">
+                {previousSession.date}
+              </span>
+              {prevSnapshot?.label && (
+                <span
+                  className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${getRirBadgeClasses(
+                    prevSnapshot
+                  )}`}
+                >
+                  {prevSnapshot.label}
+                </span>
+              )}
+            </div>
           )}
         </div>
 

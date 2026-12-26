@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import {
+  AlertCircle,
+  RefreshCw,
+  X,
+  ArrowRight,
+  RotateCcw,
+  SkipForward,
+  Loader2,
+} from 'lucide-react';
 import api from '../api/axios';
 import AppLoader from '../components/AppLoader';
 import { useAppStore } from '../store/useAppStore';
@@ -9,6 +17,15 @@ import TopNavBar from '../components/home/TopNavBar';
 import HeroCard from '../components/home/HeroCard';
 import QuickActionGrid from '../components/home/QuickActionGrid';
 import PickDayDrawer from '../components/home/PickDayDrawer';
+import JourneyModal from '../components/home/JourneyModal';
+import {
+  getCurrentMesocycleWeek,
+  getNextMesocycleWeek,
+  isNewWeekPromptDue,
+  isCurrentWeekZeroRir,
+  getMondayYYYYMMDD,
+  getRirBadgeClasses,
+} from '../utils/mesocycle';
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const TWENTY_HOURS_MS = 20 * 60 * 60 * 1000;
@@ -38,18 +55,28 @@ function doesWorkoutMatchSplitDay(workout, splitDay, activeSplitId) {
   if (!workout || !splitDay) return false;
 
   // If both have splitId, ensure they belong to the same split
-  if (workout.splitId && activeSplitId && String(workout.splitId) !== String(activeSplitId)) {
+  if (
+    workout.splitId &&
+    activeSplitId &&
+    String(workout.splitId) !== String(activeSplitId)
+  ) {
     return false;
   }
 
   // Match by dayId if present on the log
-  if (workout.splitDayId && splitDay._id && String(workout.splitDayId) === String(splitDay._id)) {
+  if (
+    workout.splitDayId &&
+    splitDay._id &&
+    String(workout.splitDayId) === String(splitDay._id)
+  ) {
     return true;
   }
 
   // Match by normalized label
   const loggedLabel = normalizeLabel(workout.splitDayLabel);
-  const scheduledLabel = normalizeLabel(splitDay.label || `${splitDay.dayOfWeek} Workout`);
+  const scheduledLabel = normalizeLabel(
+    splitDay.label || `${splitDay.dayOfWeek} Workout`
+  );
 
   if (loggedLabel && scheduledLabel && loggedLabel === scheduledLabel) {
     return true;
@@ -69,6 +96,14 @@ export default function Home() {
   );
   const setStoreTodayWorkout = useAppStore((s) => s.setTodayWorkout);
 
+  // Journey & Mesocycle store bindings
+  const journeyStats = useAppStore((s) => s.journeyStats);
+  const setJourneyStats = useAppStore((s) => s.setJourneyStats);
+  const updateJourneyConfig = useAppStore((s) => s.updateJourneyConfig);
+  const advanceSplitMesocycle = useAppStore((s) => s.advanceSplitMesocycle);
+  const dismissedMesoBannerKey = useAppStore((s) => s.dismissedMesoBannerKey);
+  const dismissMesoBanner = useAppStore((s) => s.dismissMesoBanner);
+
   // Workout draft store (20-hour expiration check)
   const workoutStore = useWorkoutStore();
 
@@ -77,6 +112,12 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [pickDayOpen, setPickDayOpen] = useState(false);
+
+  // Phase 6.2 local UI state
+  const [journeyOpen, setJourneyOpen] = useState(false);
+  const [showSkipDeloadPicker, setShowSkipDeloadPicker] = useState(false);
+  const [customStartRir, setCustomStartRir] = useState(3);
+  const [bannerBusy, setBannerBusy] = useState(false);
 
   // Determine whether a non-expired active workout draft exists
   const { hasActiveDraft, draftInfo } = useMemo(() => {
@@ -127,9 +168,10 @@ export default function Home() {
       const todayStr = getLocalDateString();
 
       try {
-        const [splitsRes, workoutsRes] = await Promise.all([
+        const [splitsRes, workoutsRes, journeyResult] = await Promise.all([
           api.get('/splits'),
           api.get('/workouts', { params: { date: todayStr } }),
+          api.get('/journey').catch(() => null),
         ]);
 
         // Normalize splits list and find active split
@@ -166,6 +208,12 @@ export default function Home() {
         if (typeof setStoreTodayWorkout === 'function') {
           setStoreTodayWorkout(sortedWorkouts[sortedWorkouts.length - 1] || null);
         }
+
+        // Update Journey stats without blocking Home if unavailable
+        if (journeyResult && typeof setJourneyStats === 'function') {
+          const jData = journeyResult?.data?.data ?? journeyResult?.data ?? null;
+          if (jData) setJourneyStats(jData);
+        }
       } catch (err) {
         console.error('Failed to hydrate Home Dashboard:', err);
         if (!silent) {
@@ -175,7 +223,12 @@ export default function Home() {
         if (!silent) setLoading(false);
       }
     },
-    [setStoreActiveSplit, setStoreTodayCompleted, setStoreTodayWorkout]
+    [
+      setStoreActiveSplit,
+      setStoreTodayCompleted,
+      setStoreTodayWorkout,
+      setJourneyStats,
+    ]
   );
 
   // Hydrate on mount
@@ -233,6 +286,34 @@ export default function Home() {
     );
   }, [todayWorkouts, todayDay, activeSplit]);
 
+  // Prompted Week Advance Banner logic
+  const meso = activeSplit?.mesocycle;
+  const currentWeek = getCurrentMesocycleWeek(meso);
+  const nextWeek = getNextMesocycleWeek(meso);
+  const bannerKey = `${activeSplit?._id || 'none'}_${getMondayYYYYMMDD(new Date())}`;
+  const showWeekAdvanceBanner =
+    Boolean(activeSplit?._id) &&
+    isNewWeekPromptDue(meso) &&
+    dismissedMesoBannerKey !== bannerKey &&
+    Boolean(currentWeek);
+  const isZeroRirComplete = isCurrentWeekZeroRir(meso);
+
+  const handleMesoAction = async (payload) => {
+    if (!activeSplit?._id || typeof advanceSplitMesocycle !== 'function') return;
+    setBannerBusy(true);
+    try {
+      const updated = await advanceSplitMesocycle(activeSplit._id, payload);
+      if (updated) {
+        setActiveSplit(updated);
+      }
+      setShowSkipDeloadPicker(false);
+    } catch (err) {
+      console.error('Failed to advance mesocycle week:', err);
+    } finally {
+      setBannerBusy(false);
+    }
+  };
+
   const handleSelectDay = (day) => {
     setPickDayOpen(false);
     const dayParam = day._id || day.dayOfWeek;
@@ -275,6 +356,167 @@ export default function Home() {
           </div>
         ) : (
           <>
+            {/* Compact Dismissible Prompted Week Advance Banner */}
+            {showWeekAdvanceBanner && (
+              <div className="rounded-2xl bg-[#1E1E1E] border border-[#007BFF]/40 p-3.5 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#4DA3FF]">
+                        Meso {meso?.cycleNumber || 1} · New Week
+                      </span>
+                      <span
+                        className={`inline-flex items-center px-1.5 py-0.5 rounded-full border text-[10px] font-medium ${getRirBadgeClasses(
+                          currentWeek
+                        )}`}
+                      >
+                        Wk {(Number(meso?.currentWeekIndex) || 0) + 1} ·{' '}
+                        {currentWeek.label}
+                      </span>
+                    </div>
+                    <p className="text-xs text-neutral-200 leading-relaxed">
+                      {isZeroRirComplete
+                        ? '0 RIR week complete'
+                        : nextWeek
+                        ? `Week ${(Number(meso?.currentWeekIndex) || 0) + 1} (${currentWeek.label}) done — Move to Week ${
+                            (Number(meso?.currentWeekIndex) || 0) + 2
+                          } (${nextWeek.label})?`
+                        : `Final week (${currentWeek.label}) done — Start Mesocycle ${
+                            (meso?.cycleNumber || 1) + 1
+                          }?`}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={bannerBusy}
+                    onClick={() => dismissMesoBanner(activeSplit._id)}
+                    className="p-1 rounded-lg text-[#9CA3AF] hover:text-white hover:bg-[#2A2A2A] shrink-0"
+                    aria-label="Dismiss week prompt"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {isZeroRirComplete ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={bannerBusy}
+                        onClick={() => handleMesoAction({ action: 'advance' })}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white transition disabled:opacity-50"
+                      >
+                        {bannerBusy ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        )}
+                        <span>
+                          {nextWeek?.type === 'deload' ? 'Start Deload' : 'Advance'}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={bannerBusy}
+                        onClick={() => {
+                          setCustomStartRir(meso?.startRir ?? 3);
+                          setShowSkipDeloadPicker((prev) => !prev);
+                        }}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#007BFF] hover:bg-[#0069D9] text-xs font-semibold text-white transition disabled:opacity-50"
+                      >
+                        <SkipForward className="w-3.5 h-3.5" />
+                        <span>Skip Deload → New Meso</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={bannerBusy}
+                        onClick={() => handleMesoAction({ action: 'repeat' })}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#121212] border border-[#2A2A2A] hover:border-[#3A3A3A] text-xs font-medium text-[#9CA3AF] hover:text-white transition disabled:opacity-50"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Repeat 0 RIR</span>
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        disabled={bannerBusy}
+                        onClick={() => handleMesoAction({ action: 'advance' })}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#007BFF] hover:bg-[#0069D9] text-xs font-semibold text-white transition disabled:opacity-50"
+                      >
+                        {bannerBusy ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        )}
+                        <span>Advance</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={bannerBusy}
+                        onClick={() => handleMesoAction({ action: 'repeat' })}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#121212] border border-[#2A2A2A] hover:border-[#3A3A3A] text-xs font-medium text-[#9CA3AF] hover:text-white transition disabled:opacity-50"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Repeat</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {showSkipDeloadPicker && (
+                  <div className="pt-2.5 border-t border-[#2A2A2A] flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] text-[#9CA3AF]">Start RIR:</span>
+                    {[2, 3, 4].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setCustomStartRir(preset)}
+                        className={`px-2 py-1 rounded-lg border text-[11px] font-medium tabular-nums transition ${
+                          customStartRir === preset
+                            ? 'bg-[#007BFF]/20 border-[#007BFF] text-white'
+                            : 'bg-[#121212] border-[#2A2A2A] text-[#9CA3AF]'
+                        }`}
+                      >
+                        {preset} RIR
+                      </button>
+                    ))}
+                    <input
+                      type="number"
+                      min={0}
+                      max={10}
+                      value={customStartRir}
+                      onChange={(e) =>
+                        setCustomStartRir(
+                          Math.max(0, Math.min(10, Number(e.target.value) || 0))
+                        )
+                      }
+                      className="w-12 px-2 py-1 rounded-lg bg-[#121212] border border-[#2A2A2A] text-[11px] text-center tabular-nums text-white focus:outline-none focus:border-[#007BFF]"
+                    />
+                    <button
+                      type="button"
+                      disabled={bannerBusy}
+                      onClick={() =>
+                        handleMesoAction({
+                          action: 'skip_deload_new_cycle',
+                          newStartRir: customStartRir,
+                          includeDeload: meso?.includeDeload ?? true,
+                        })
+                      }
+                      className="px-2.5 py-1 rounded-lg bg-[#007BFF] hover:bg-[#0069D9] text-[11px] font-semibold text-white"
+                    >
+                      Start Meso {(meso?.cycleNumber || 1) + 1}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
             <HeroCard
               activeSplit={activeSplit}
               todayDay={todayDay}
@@ -289,6 +531,8 @@ export default function Home() {
             <QuickActionGrid
               hasActiveDraft={hasActiveDraft}
               activeSplitName={activeSplit?.name}
+              journeyStats={journeyStats}
+              onOpenJourney={() => setJourneyOpen(true)}
             />
           </>
         )}
@@ -300,6 +544,13 @@ export default function Home() {
         splitName={activeSplit?.name || 'Active Split'}
         days={activeSplit?.days || []}
         onSelectDay={handleSelectDay}
+      />
+
+      <JourneyModal
+        isOpen={journeyOpen}
+        onClose={() => setJourneyOpen(false)}
+        journeyStats={journeyStats}
+        onSaveConfig={updateJourneyConfig}
       />
     </div>
   );

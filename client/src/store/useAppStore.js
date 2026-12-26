@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import api from '../api/axios';
+import { getMondayYYYYMMDD } from '../utils/mesocycle';
 
 function getTodayDateString() {
   const now = new Date();
@@ -14,6 +15,9 @@ export const useAppStore = create((set) => ({
   todayCompleted: false,
   todayWorkoutLog: null,
   exercises: [],
+  journeyStats: null,
+  isLoadingJourney: false,
+  dismissedMesoBannerKey: null,
   isHydratingApp: false,
   appHydrated: false,
 
@@ -52,6 +56,51 @@ export const useAppStore = create((set) => ({
       exercises: state.exercises.filter((item) => item._id !== exerciseId),
     })),
 
+  setJourneyStats: (journeyStats) => set({ journeyStats: journeyStats || null }),
+
+  dismissMesoBanner: (splitId) => {
+    const key = `${splitId || 'none'}_${getMondayYYYYMMDD(new Date())}`;
+    set({ dismissedMesoBannerKey: key });
+  },
+
+  fetchJourneyStats: async () => {
+    set({ isLoadingJourney: true });
+    try {
+      const res = await api.get('/journey');
+      const stats = res.data?.data ?? res.data ?? null;
+      set({ journeyStats: stats, isLoadingJourney: false });
+      return stats;
+    } catch {
+      set({ isLoadingJourney: false });
+      return null;
+    }
+  },
+
+  updateJourneyConfig: async (payload) => {
+    set({ isLoadingJourney: true });
+    try {
+      const res = await api.put('/journey', payload);
+      const stats = res.data?.data ?? res.data ?? null;
+      set({ journeyStats: stats, isLoadingJourney: false });
+      return stats;
+    } catch (error) {
+      set({ isLoadingJourney: false });
+      throw error;
+    }
+  },
+
+  advanceSplitMesocycle: async (splitId, payload) => {
+    const res = await api.patch(`/splits/${splitId}/mesocycle/advance`, payload);
+    const updatedSplit = res.data?.data ?? res.data ?? null;
+    if (updatedSplit?._id) {
+      set((state) => ({
+        activeSplit:
+          state.activeSplit?._id === updatedSplit._id ? updatedSplit : state.activeSplit,
+      }));
+    }
+    return updatedSplit;
+  },
+
   openVideoPopup: ({ videoType, videoUrl, title = '' }) => {
     if (!videoUrl || videoType === 'none') return;
     set({
@@ -79,11 +128,12 @@ export const useAppStore = create((set) => ({
     const today = getTodayDateString();
 
     try {
-      const [splitsRes, exercisesRes, todayWorkoutRes] =
+      const [splitsRes, exercisesRes, todayWorkoutRes, journeyRes] =
         await Promise.allSettled([
           api.get('/splits'),
           api.get('/exercises'),
           api.get('/workouts', { params: { date: today } }),
+          api.get('/journey'),
         ]);
 
       let activeSplit = null;
@@ -116,11 +166,18 @@ export const useAppStore = create((set) => ({
         }
       }
 
+      let journeyStats = null;
+      if (journeyRes.status === 'fulfilled') {
+        const jData = journeyRes.value.data;
+        journeyStats = jData?.data ?? jData ?? null;
+      }
+
       set({
         activeSplit,
         exercises,
         todayCompleted,
         todayWorkoutLog,
+        journeyStats,
         isHydratingApp: false,
         appHydrated: true,
       });
