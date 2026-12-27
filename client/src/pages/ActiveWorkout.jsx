@@ -89,37 +89,6 @@ const hydrateExerciseFromLibrary = (ex, libraryMap) => {
   };
 };
 
-const findLastSessionForExercise = (workouts, exerciseId, exerciseName) => {
-  if (!Array.isArray(workouts) || workouts.length === 0) return null;
-  const targetName = (exerciseName || "").trim().toLowerCase();
-
-  for (const log of workouts) {
-    const matched = (log.exercises || []).find((ex) => {
-      if (
-        exerciseId &&
-        ex.exerciseId &&
-        String(ex.exerciseId) === String(exerciseId)
-      ) {
-        return true;
-      }
-      return targetName && (ex.name || "").trim().toLowerCase() === targetName;
-    });
-
-    if (matched) {
-      return {
-        date: log.date,
-        splitDayLabel: log.splitDayLabel,
-        mesocycleSnapshot: log.mesocycleSnapshot || null,
-        sets: matched.sets || [],
-        note: matched.note || "",
-        wasSwapped: Boolean(matched.wasSwapped),
-        swappedFromName: matched.swappedFromName || null,
-      };
-    }
-  }
-  return null;
-};
-
 export default function ActiveWorkout() {
   const { dayId } = useParams();
   const navigate = useNavigate();
@@ -131,7 +100,6 @@ export default function ActiveWorkout() {
   const [emptyState, setEmptyState] = useState(null); // null | 'no-split' | 'rest-day'
   const [activeSplit, setActiveSplit] = useState(null);
   const [libraryExercises, setLibraryExercises] = useState([]);
-  const [recentWorkouts, setRecentWorkouts] = useState([]);
   const [previousByUid, setPreviousByUid] = useState({});
   const [loadingPrev, setLoadingPrev] = useState(false);
 
@@ -165,6 +133,44 @@ export default function ActiveWorkout() {
   const [dragOffsetX, setDragOffsetX] = useState(0);
 
   const totalCards = exercises.length + 1; // +1 for FinishWorkoutCard
+
+  const fetchPreviousSessionsForExercise = useCallback(
+    async (exerciseId, exerciseName) => {
+      if (!exerciseId && !exerciseName) return [];
+      try {
+        const res = await api.get("/workouts/previous-sessions", {
+          params: {
+            ...(exerciseId ? { exerciseId } : {}),
+            ...(exerciseName ? { name: exerciseName } : {}),
+            limit: 3,
+            excludeDate: getLocalDateString(),
+          },
+        });
+        return extractList(res.data, ["sessions"]);
+      } catch (err) {
+        console.error("Failed to fetch previous sessions:", err);
+        return [];
+      }
+    },
+    [],
+  );
+
+  const loadPreviousSessionsMap = useCallback(
+    async (exerciseList) => {
+      if (!Array.isArray(exerciseList) || exerciseList.length === 0) return {};
+      const entries = await Promise.all(
+        exerciseList.map(async (ex) => {
+          const sessions = await fetchPreviousSessionsForExercise(
+            ex.exerciseId,
+            ex.name,
+          );
+          return [ex.uid, sessions];
+        }),
+      );
+      return Object.fromEntries(entries);
+    },
+    [fetchPreviousSessionsForExercise],
+  );
 
   const clearStoredDraft = useCallback(() => {
     const storeState = useWorkoutStore.getState();
@@ -323,7 +329,7 @@ export default function ActiveWorkout() {
     }
   }, []);
 
-  // Always fetch fresh splits, exercise library, and workouts on mount so split/library edits sync immediately
+  // Always fetch fresh splits, exercise library, and last 3 previous sessions on mount
   useEffect(() => {
     let isMounted = true;
 
@@ -332,10 +338,9 @@ export default function ActiveWorkout() {
       setEmptyState(null);
 
       try {
-        const [splitsRes, libRes, workoutsRes] = await Promise.all([
+        const [splitsRes, libRes] = await Promise.all([
           api.get("/splits").catch(() => ({ data: [] })),
           api.get("/exercises").catch(() => ({ data: [] })),
-          api.get("/workouts").catch(() => ({ data: [] })),
         ]);
 
         if (!isMounted) return;
@@ -345,16 +350,9 @@ export default function ActiveWorkout() {
           splitsList.find((s) => s.isActive) || splitsList[0] || null;
 
         const fetchedLibrary = extractList(libRes.data, ["exercises"]);
-        const rawWorkouts = extractList(workoutsRes.data, ["workouts", "logs"]);
-        const sortedWorkouts = [...rawWorkouts].sort((a, b) =>
-          (b.completedAt || b.date || "").localeCompare(
-            a.completedAt || a.date || "",
-          ),
-        );
 
         setActiveSplit(foundActiveSplit);
         setLibraryExercises(fetchedLibrary);
-        setRecentWorkouts(sortedWorkouts);
 
         // Sync fresh data into useAppStore
         const appState = useAppStore.getState();
@@ -489,15 +487,11 @@ export default function ActiveWorkout() {
           setExercises(mergedExercises);
           persistDraft(resumedMeta, mergedExercises);
 
-          const prevMap = {};
-          mergedExercises.forEach((ex) => {
-            prevMap[ex.uid] = findLastSessionForExercise(
-              sortedWorkouts,
-              ex.exerciseId,
-              ex.name,
-            );
-          });
+          setLoadingPrev(true);
+          const prevMap = await loadPreviousSessionsMap(mergedExercises);
+          if (!isMounted) return;
           setPreviousByUid(prevMap);
+          setLoadingPrev(false);
           setLoading(false);
           return;
         }
@@ -529,15 +523,11 @@ export default function ActiveWorkout() {
         setExercises(initialExercises);
         persistDraft(freshMeta, initialExercises);
 
-        const prevMap = {};
-        initialExercises.forEach((ex) => {
-          prevMap[ex.uid] = findLastSessionForExercise(
-            sortedWorkouts,
-            ex.exerciseId,
-            ex.name,
-          );
-        });
+        setLoadingPrev(true);
+        const prevMap = await loadPreviousSessionsMap(initialExercises);
+        if (!isMounted) return;
         setPreviousByUid(prevMap);
+        setLoadingPrev(false);
       } catch (err) {
         console.error("Failed to hydrate active workout:", err);
       } finally {
@@ -550,7 +540,7 @@ export default function ActiveWorkout() {
     return () => {
       isMounted = false;
     };
-  }, [dayId, persistDraft, readValidDraft]);
+  }, [dayId, persistDraft, readValidDraft, loadPreviousSessionsMap]);
 
   // Refetch exercise library if empty when opening Swap/Add modal
   const openSwapOrAdd = async (mode, targetIdx = null) => {
@@ -762,8 +752,7 @@ export default function ActiveWorkout() {
 
   const handleSwapOrAddSelect = async (picked) => {
     setLoadingPrev(true);
-    const prevSession = findLastSessionForExercise(
-      recentWorkouts,
+    const prevSessions = await fetchPreviousSessionsForExercise(
       picked.exerciseId,
       picked.name,
     );
@@ -794,7 +783,7 @@ export default function ActiveWorkout() {
         }),
       );
 
-      setPreviousByUid((prev) => ({ ...prev, [newUid]: prevSession }));
+      setPreviousByUid((prev) => ({ ...prev, [newUid]: prevSessions }));
     } else {
       const newUid = makeUid();
       const newEx = {
@@ -814,7 +803,7 @@ export default function ActiveWorkout() {
 
       const nextIndex = exercises.length;
       updateExercisesAndDraft((prev) => [...prev, newEx]);
-      setPreviousByUid((prev) => ({ ...prev, [newUid]: prevSession }));
+      setPreviousByUid((prev) => ({ ...prev, [newUid]: prevSessions }));
       setCurrentIndex(nextIndex);
       setEmptyState(null);
     }
@@ -1089,7 +1078,7 @@ export default function ActiveWorkout() {
             </div>
           </div>
 
-                  <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={() => setManualTimerModalOpen(true)}
@@ -1123,7 +1112,6 @@ export default function ActiveWorkout() {
               <span>End</span>
             </button>
           </div>
-
         </div>
 
         {/* Progress Indicator Bar */}
@@ -1204,7 +1192,7 @@ export default function ActiveWorkout() {
             activeExercise && (
               <ExerciseCard
                 exercise={activeExercise}
-                previousSession={previousByUid[activeExercise.uid] || null}
+                previousSessions={previousByUid[activeExercise.uid] || []}
                 isLoadingPrevious={loadingPrev}
                 onOpenVideo={handleOpenVideo}
                 onOpenRestConfig={() => setRestConfigTargetIdx(currentIndex)}

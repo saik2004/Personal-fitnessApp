@@ -17,6 +17,11 @@ const sanitizeMesocycleSnapshot = (snapshot) => {
       ? snapshot.phaseType
       : null;
 
+  const parsedTargetRir =
+    snapshot.targetRir !== undefined && snapshot.targetRir !== null && snapshot.targetRir !== ''
+      ? Number(snapshot.targetRir)
+      : null;
+
   return {
     cycleNumber: snapshot.cycleNumber !== undefined ? Number(snapshot.cycleNumber) || null : null,
     mesocycleName:
@@ -26,9 +31,7 @@ const sanitizeMesocycleSnapshot = (snapshot) => {
     weekNumber: snapshot.weekNumber !== undefined ? Number(snapshot.weekNumber) || null : null,
     phaseType,
     targetRir:
-      snapshot.targetRir !== undefined && snapshot.targetRir !== null && snapshot.targetRir !== ''
-        ? Number(snapshot.targetRir)
-        : null,
+      parsedTargetRir !== null && Number.isFinite(parsedTargetRir) ? parsedTargetRir : null,
     label:
       typeof snapshot.label === 'string' && snapshot.label.trim() ? snapshot.label.trim() : null,
   };
@@ -156,6 +159,79 @@ const getLastExerciseSession = async (req, res, next) => {
   }
 };
 
+const getPreviousExerciseSessions = async (req, res, next) => {
+  try {
+    const { exerciseId, name, limit, excludeDate } = req.query;
+
+    if (!exerciseId && !name) {
+      const error = new Error('Provide either exerciseId or name query parameter');
+      error.statusCode = 400;
+      return next(error);
+    }
+
+    const orConditions = [];
+
+    if (exerciseId && mongoose.Types.ObjectId.isValid(exerciseId)) {
+      orConditions.push({ 'exercises.exerciseId': new mongoose.Types.ObjectId(exerciseId) });
+    }
+
+    if (name && name.trim()) {
+      orConditions.push({
+        'exercises.name': { $regex: `^${escapeRegex(name.trim())}$`, $options: 'i' },
+      });
+    }
+
+    if (orConditions.length === 0) {
+      return res.json({ success: true, data: [] });
+    }
+
+    const parsedLimit = Math.min(Math.max(Number(limit) || 3, 1), 10);
+    const targetExcludeDate =
+      typeof excludeDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(excludeDate)
+        ? excludeDate
+        : formatDateYYYYMMDD(new Date());
+
+    const matchingLogs = await WorkoutLog.find({
+      $or: orConditions,
+      date: { $ne: targetExcludeDate },
+    })
+      .sort({ date: -1, completedAt: -1 })
+      .limit(parsedLimit);
+
+    const normalizedName = name ? name.trim().toLowerCase() : '';
+
+    const sessions = matchingLogs
+      .map((log) => {
+        const matchedExercise = (log.exercises || []).find((ex) => {
+          const idMatch =
+            exerciseId && ex.exerciseId && ex.exerciseId.toString() === exerciseId.toString();
+          const nameMatch =
+            normalizedName && ex.name && ex.name.trim().toLowerCase() === normalizedName;
+          return idMatch || nameMatch;
+        });
+
+        if (!matchedExercise) return null;
+
+        return {
+          workoutLogId: log._id,
+          date: log.date,
+          splitDayLabel: log.splitDayLabel,
+          completedAt: log.completedAt,
+          mesocycleSnapshot: log.mesocycleSnapshot || null,
+          sets: Array.isArray(matchedExercise.sets) ? matchedExercise.sets : [],
+          note: matchedExercise.note || '',
+          wasSwapped: Boolean(matchedExercise.wasSwapped),
+          swappedFromName: matchedExercise.swappedFromName || null,
+        };
+      })
+      .filter(Boolean);
+
+    res.json({ success: true, data: sessions });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const updateWorkoutLog = async (req, res, next) => {
   try {
     const { date, splitId, splitDayLabel, completedAt, exercises, mesocycleSnapshot } = req.body;
@@ -202,6 +278,7 @@ module.exports = {
   getWorkoutLogs,
   getWorkoutLogById,
   getLastExerciseSession,
+  getPreviousExerciseSessions,
   updateWorkoutLog,
   deleteWorkoutLog,
 };

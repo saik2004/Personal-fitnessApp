@@ -5,12 +5,14 @@ const {
   getWorkoutLogs,
   getWorkoutLogById,
   getLastExerciseSession,
+  getPreviousExerciseSessions,
   updateWorkoutLog,
   deleteWorkoutLog,
 } = require('../controllers/workoutController');
 
 router.get('/', getWorkoutLogs);
 router.get('/last-exercise', getLastExerciseSession);
+router.get('/previous-sessions', getPreviousExerciseSessions);
 router.get('/:id', getWorkoutLogById);
 router.post('/', createWorkoutLog);
 router.put('/:id', updateWorkoutLog);
