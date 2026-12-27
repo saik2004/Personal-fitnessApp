@@ -327,44 +327,46 @@ export default function History() {
   };
 
   return (
-    <div className="min-h-screen bg-[#121212] px-4 pb-28 pt-5 text-white">
-      <div className="mx-auto max-w-xl space-y-5">
-        {/* Page Header */}
-        <header>
-          <h1 className="text-2xl font-bold tracking-tight text-white">
+    <div className="min-h-dvh bg-[#060608] text-white pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]">
+      {/* Sticky Header */}
+      <header className="sticky top-0 z-20 border-b border-[#22252F] bg-[#060608]/85 backdrop-blur-md">
+        <div className="mx-auto max-w-xl px-4 py-4">
+          <h1 className="text-xl font-extrabold tracking-tight text-white leading-tight">
             History
           </h1>
           <p className="mt-0.5 text-xs text-[#9CA3AF]">
             Workout archive · Tap a day to drill down
           </p>
-        </header>
+        </div>
+      </header>
 
+      <div className="mx-auto max-w-xl space-y-5 px-4 pt-4">
         {/* Top Shortcut Pills (Weight & Cardio History) */}
         <nav aria-label="Other history logs" className="grid grid-cols-2 gap-2.5">
           <Link
             to="/weight"
-            className="flex items-center justify-between rounded-xl border border-[#2A2A2A] bg-[#1E1E1E] px-3.5 py-2.5 transition-colors hover:border-[#007BFF]/50 hover:bg-[#242424] active:scale-[0.99]"
+            className="flex min-h-[52px] items-center justify-between gap-2 rounded-2xl border border-[#282B36] bg-gradient-to-b from-[#1A1C22] to-[#13141A] pxs-sheen px-3.5 py-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition hover:border-[#38BDF8]/40 active:scale-[0.98]"
           >
-            <span className="flex items-center gap-2 text-xs font-semibold text-white">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#007BFF]/15 text-[#007BFF]">
-                <Scale className="h-3.5 w-3.5" />
+            <span className="flex min-w-0 items-center gap-2.5 text-xs font-bold tracking-tight text-white">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#38BDF8]/30 bg-[#38BDF8]/12 text-[#7DD3FC]">
+                <Scale className="h-4 w-4" />
               </span>
-              Weight History
+              <span className="truncate">Weight Log</span>
             </span>
-            <ChevronRight className="h-4 w-4 text-[#9CA3AF]" />
+            <ChevronRight className="h-4 w-4 shrink-0 text-[#6B7280]" />
           </Link>
 
           <Link
             to="/cardio"
-            className="flex items-center justify-between rounded-xl border border-[#2A2A2A] bg-[#1E1E1E] px-3.5 py-2.5 transition-colors hover:border-[#007BFF]/50 hover:bg-[#242424] active:scale-[0.99]"
+            className="flex min-h-[52px] items-center justify-between gap-2 rounded-2xl border border-[#282B36] bg-gradient-to-b from-[#1A1C22] to-[#13141A] pxs-sheen px-3.5 py-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition hover:border-[#34D399]/40 active:scale-[0.98]"
           >
-            <span className="flex items-center gap-2 text-xs font-semibold text-white">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
-                <Activity className="h-3.5 w-3.5" />
+            <span className="flex min-w-0 items-center gap-2.5 text-xs font-bold tracking-tight text-white">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#34D399]/30 bg-[#34D399]/12 text-[#34D399]">
+                <Activity className="h-4 w-4" />
               </span>
-              Cardio History
+              <span className="truncate">Cardio Log</span>
             </span>
-            <ChevronRight className="h-4 w-4 text-[#9CA3AF]" />
+            <ChevronRight className="h-4 w-4 shrink-0 text-[#6B7280]" />
           </Link>
         </nav>
 
@@ -387,12 +389,12 @@ export default function History() {
             {selectedDate ? (
               <>
                 <div className="min-w-0">
-                  <h2 className="truncate text-sm font-semibold text-white">
+                  <h2 className="truncate text-[15px] font-extrabold tracking-tight text-white">
                     {formatSelectedHeading(selectedDate)}
                   </h2>
                   {!isWithin14Days(selectedDate) && (
-                    <p className="text-[11px] text-[#9CA3AF]">
-                      Archived date lookup
+                    <p className="mt-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF]">
+                      Archived Date Lookup
                     </p>
                   )}
                 </div>
@@ -402,7 +404,7 @@ export default function History() {
                     setSelectedDate(null);
                     setOlderDateError('');
                   }}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#2A2A2A] bg-[#1E1E1E] px-3 py-1.5 text-xs font-medium text-[#9CA3AF] transition-colors hover:border-[#007BFF]/50 hover:text-white"
+                  className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-xl border border-[#2C303D] bg-[#1E2028] hover:border-[#3A3F50] hover:bg-[#252834] pxs-sheen px-3 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#D1D5DB] hover:text-white active:scale-95 transition"
                 >
                   <RotateCcw className="h-3 w-3" />
                   14-Day Feed
@@ -410,13 +412,13 @@ export default function History() {
               </>
             ) : (
               <>
-                <h2 className="text-sm font-semibold text-white">
+                <h2 className="text-[15px] font-extrabold tracking-tight text-white">
                   Last 14 Days
                 </h2>
                 {!isLoadingRecent && (
-                  <span className="rounded-full bg-[#1E1E1E] px-2.5 py-0.5 text-[11px] font-medium text-[#9CA3AF]">
+                  <span className="rounded-lg border border-[#262934] bg-[#161820] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.1em] tabular-nums text-[#9CA3AF]">
                     {recentWorkouts.length}{' '}
-                    {recentWorkouts.length === 1 ? 'workout' : 'workouts'}
+                    {recentWorkouts.length === 1 ? 'Session' : 'Sessions'}
                   </span>
                 )}
               </>
@@ -426,9 +428,9 @@ export default function History() {
           {/* Loading State: Initial 14-Day Load or On-Demand Older Date Fetch */}
           {(!selectedDate && isLoadingRecent) ||
           (selectedDate && isFetchingOlderDate) ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-[#2A2A2A] bg-[#1E1E1E] py-12">
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-[#262934] bg-[#13141A] py-12">
               <AppLoader />
-              <p className="mt-3 text-xs text-[#9CA3AF]">
+              <p className="mt-3 font-mono text-[11px] tabular-nums text-[#9CA3AF]">
                 {selectedDate
                   ? `Loading logs for ${selectedDate}...`
                   : 'Loading recent workouts...'}
@@ -436,24 +438,24 @@ export default function History() {
             </div>
           ) : (!selectedDate && recentError) ||
             (selectedDate && olderDateError) ? (
-            <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-center text-xs text-red-300">
+            <div className="rounded-2xl border border-[#EF4444]/30 bg-[#EF4444]/10 p-4 text-center text-xs text-[#FCA5A5]">
               {selectedDate ? olderDateError : recentError}
             </div>
           ) : displayedWorkouts.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-[#2A2A2A] bg-[#1E1E1E] px-6 py-10 text-center">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#121212] text-[#9CA3AF]">
+            <div className="relative overflow-hidden flex flex-col items-center justify-center rounded-2xl border border-[#262934] bg-gradient-to-b from-[#1A1C22] to-[#13141A] pxs-sheen px-6 py-10 text-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-[#2C303D] bg-[#1E2028] text-[#9CA3AF]">
                 {selectedDate ? (
                   <CalendarX2 className="h-5 w-5" />
                 ) : (
                   <Dumbbell className="h-5 w-5" />
                 )}
               </div>
-              <p className="mt-3 text-sm font-medium text-white">
+              <p className="mt-3.5 text-sm font-bold tracking-tight text-white">
                 {selectedDate
                   ? 'No workout logged on this date'
                   : 'No workouts in the last 14 days'}
               </p>
-              <p className="mt-1 text-xs text-[#9CA3AF]">
+              <p className="mt-1 max-w-xs text-xs leading-relaxed text-[#9CA3AF]">
                 {selectedDate
                   ? 'Tap another date on the calendar or return to your 14-day feed.'
                   : 'Completed workouts will appear here automatically.'}

@@ -2,12 +2,12 @@ import { useState, useMemo } from 'react';
 import { Clock, Flame, Route, Footprints } from 'lucide-react';
 
 const MIX_COLORS = [
-  '#007BFF',
-  '#10B981',
+  '#34D399',
+  '#38BDF8',
   '#F59E0B',
   '#A855F7',
-  '#EC4899',
-  '#38BDF8',
+  '#FB7185',
+  '#2F81F7',
 ];
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -261,41 +261,41 @@ export default function CardioStatsView({ logs }) {
     <div className="space-y-4">
       {/* Compact KPI Strip (30 Days) */}
       <div className="grid grid-cols-3 gap-2.5">
-        <div className="rounded-2xl bg-[#1E1E1E] border border-[#2A2A2A] p-3">
-          <div className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-[#9CA3AF]">
-            <Clock className="w-3 h-3 text-[#007BFF]" />
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-[#1A1C22] to-[#13141A] border border-[#282B36] pxs-sheen p-3 shadow-[0_10px_28px_rgba(0,0,0,0.4)]">
+          <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#9CA3AF]">
+            <Clock className="w-3.5 h-3.5 text-[#34D399]" />
             30d Min
           </div>
-          <p className="text-lg font-bold text-white tabular-nums mt-1">
+          <p className="mt-1.5 font-mono text-xl font-extrabold text-white tabular-nums leading-none">
             {kpi.totalMin30}
           </p>
         </div>
 
-        <div className="rounded-2xl bg-[#1E1E1E] border border-[#2A2A2A] p-3">
-          <div className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-[#9CA3AF]">
-            <Flame className="w-3 h-3 text-amber-400" />
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-[#1A1C22] to-[#13141A] border border-[#282B36] pxs-sheen p-3 shadow-[0_10px_28px_rgba(0,0,0,0.4)]">
+          <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#9CA3AF]">
+            <Flame className="w-3.5 h-3.5 text-[#F59E0B]" />
             Sessions
           </div>
-          <p className="text-lg font-bold text-white tabular-nums mt-1">
+          <p className="mt-1.5 font-mono text-xl font-extrabold text-white tabular-nums leading-none">
             {kpi.sessions30}
           </p>
         </div>
 
-        <div className="rounded-2xl bg-[#1E1E1E] border border-[#2A2A2A] p-3">
-          <div className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-[#9CA3AF]">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-[#1A1C22] to-[#13141A] border border-[#282B36] pxs-sheen p-3 shadow-[0_10px_28px_rgba(0,0,0,0.4)]">
+          <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#9CA3AF]">
             {kpi.totalDist30 > 0 ? (
               <>
-                <Route className="w-3 h-3 text-emerald-400" />
+                <Route className="w-3.5 h-3.5 text-[#38BDF8]" />
                 30d km
               </>
             ) : (
               <>
-                <Footprints className="w-3 h-3 text-emerald-400" />
+                <Footprints className="w-3.5 h-3.5 text-[#38BDF8]" />
                 Steps
               </>
             )}
           </div>
-          <p className="text-lg font-bold text-white tabular-nums mt-1">
+          <p className="mt-1.5 font-mono text-xl font-extrabold text-white tabular-nums leading-none">
             {kpi.totalDist30 > 0
               ? kpi.totalDist30
               : kpi.totalSteps30 >= 1000
@@ -306,98 +306,145 @@ export default function CardioStatsView({ logs }) {
       </div>
 
       {/* Weekly Minutes Bar Chart (Mon-Sun SVG) */}
-      <div className="rounded-2xl bg-[#1E1E1E] border border-[#2A2A2A] p-4 space-y-3">
-        <div className="flex items-center justify-between">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-[#1A1C22] to-[#13141A] border border-[#282B36] pxs-sheen p-4 space-y-3 shadow-[0_14px_36px_rgba(0,0,0,0.45)]">
+        {/* Top Emerald Telemetry Rail */}
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+          style={{
+            background:
+              'linear-gradient(90deg, transparent 0%, #34D399 50%, transparent 100%)',
+            opacity: 0.78,
+          }}
+        />
+
+        <div className="flex items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-semibold text-white">
+            <h3 className="text-[15px] font-extrabold tracking-tight text-white">
               This Week (Mon–Sun)
             </h3>
-            <p className="text-[11px] text-[#9CA3AF]">Daily cardio minutes</p>
+            <p className="text-[11px] font-medium text-[#9CA3AF]">
+              Daily cardio minutes
+            </p>
           </div>
-          <span className="text-sm font-bold text-[#007BFF] tabular-nums">
+          <span className="rounded-lg border border-[#34D399]/30 bg-[#34D399]/12 px-2.5 py-1 font-mono text-xs font-extrabold text-[#34D399] tabular-nums">
             {weeklyBars.totalWeekMin} min
           </span>
         </div>
 
-        <svg viewBox="0 0 340 138" className="w-full h-auto">
-          {weeklyBars.days.map((day, idx) => {
-            const colW = 340 / 7;
-            const barW = 24;
-            const x = idx * colW + (colW - barW) / 2;
-            const maxBarH = 88;
-            const barH =
-              day.minutes > 0
-                ? Math.max((day.minutes / weeklyBars.maxMin) * maxBarH, 6)
-                : 4;
-            const y = 108 - barH;
+        <div className="rounded-xl bg-[#0F1015] border border-[#232632] px-2 pt-3 pb-2">
+          <svg viewBox="0 0 340 138" className="w-full h-auto">
+            <defs>
+              <linearGradient id="cardioBarGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#34D399" />
+                <stop offset="100%" stopColor="#059669" />
+              </linearGradient>
+              <linearGradient id="cardioTodayBarGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#A7F3D0" />
+                <stop offset="100%" stopColor="#34D399" />
+              </linearGradient>
+            </defs>
 
-            return (
-              <g key={day.key}>
-                {/* Value Label */}
-                {day.minutes > 0 && (
+            {/* Subtle Baseline */}
+            <line
+              x1="12"
+              y1="108"
+              x2="328"
+              y2="108"
+              stroke="#22252F"
+              strokeWidth="1"
+            />
+
+            {weeklyBars.days.map((day, idx) => {
+              const colW = 340 / 7;
+              const barW = 24;
+              const x = idx * colW + (colW - barW) / 2;
+              const maxBarH = 84;
+              const barH =
+                day.minutes > 0
+                  ? Math.max((day.minutes / weeklyBars.maxMin) * maxBarH, 6)
+                  : 4;
+              const y = 108 - barH;
+
+              return (
+                <g key={day.key}>
+                  {/* Value Label */}
+                  {day.minutes > 0 && (
+                    <text
+                      x={x + barW / 2}
+                      y={y - 6}
+                      textAnchor="middle"
+                      fill={day.isToday ? '#A7F3D0' : '#FFFFFF'}
+                      fontSize="9.5"
+                      fontWeight="700"
+                      fontFamily="JetBrains Mono, monospace"
+                    >
+                      {Math.round(day.minutes)}
+                    </text>
+                  )}
+
+                  {/* Bar */}
+                  <rect
+                    x={x}
+                    y={y}
+                    width={barW}
+                    height={barH}
+                    rx="6"
+                    fill={
+                      day.minutes > 0
+                        ? day.isToday
+                          ? 'url(#cardioTodayBarGrad)'
+                          : 'url(#cardioBarGrad)'
+                        : '#22252F'
+                    }
+                  />
+
+                  {/* Weekday Label */}
                   <text
                     x={x + barW / 2}
-                    y={y - 5}
+                    y={125}
                     textAnchor="middle"
-                    fill="#FFFFFF"
+                    fill={day.isToday ? '#FCD34D' : '#6B7280'}
                     fontSize="9.5"
-                    fontWeight="600"
+                    fontWeight={day.isToday ? '700' : '600'}
+                    fontFamily="JetBrains Mono, monospace"
                   >
-                    {Math.round(day.minutes)}
+                    {day.label}
                   </text>
-                )}
 
-                {/* Bar */}
-                <rect
-                  x={x}
-                  y={y}
-                  width={barW}
-                  height={barH}
-                  rx="6"
-                  fill={
-                    day.minutes > 0
-                      ? day.isToday
-                        ? '#38BDF8'
-                        : '#007BFF'
-                      : '#2A2A2A'
-                  }
-                />
-
-                {/* Weekday Label */}
-                <text
-                  x={x + barW / 2}
-                  y={126}
-                  textAnchor="middle"
-                  fill={day.isToday ? '#FFFFFF' : '#9CA3AF'}
-                  fontSize="10"
-                  fontWeight={day.isToday ? '700' : '500'}
-                >
-                  {day.label}
-                </text>
-              </g>
-            );
-          })}
-        </svg>
+                  {/* Today Indicator Dot */}
+                  {day.isToday && (
+                    <circle
+                      cx={x + barW / 2}
+                      cy={133}
+                      r="2"
+                      fill="#F59E0B"
+                    />
+                  )}
+                </g>
+              );
+            })}
+          </svg>
+        </div>
       </div>
 
       {/* 30-Day Activity Mix */}
-      <div className="rounded-2xl bg-[#1E1E1E] border border-[#2A2A2A] p-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-white">
+      <div className="rounded-2xl bg-gradient-to-b from-[#1A1C22] to-[#13141A] border border-[#282B36] pxs-sheen p-4 space-y-3 shadow-[0_12px_32px_rgba(0,0,0,0.4)]">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-[15px] font-extrabold tracking-tight text-white">
             30-Day Activity Mix
           </h3>
-          <span className="text-[11px] text-[#9CA3AF] tabular-nums">
-            {activityMix.grandTotal} min total
+          <span className="rounded-md bg-[#0F1015] border border-[#252833] px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums text-[#9CA3AF]">
+            {activityMix.grandTotal} min
           </span>
         </div>
 
         {activityMix.segments.length === 0 ? (
-          <p className="text-xs text-[#9CA3AF] py-2">
+          <div className="rounded-xl bg-[#0F1015] border border-[#232632] py-6 text-center text-xs text-[#6B7280]">
             No cardio sessions in the last 30 days.
-          </p>
+          </div>
         ) : (
           <>
-            <div className="h-3 w-full rounded-full overflow-hidden flex bg-[#121212] gap-[2px]">
+            <div className="h-3.5 w-full rounded-full overflow-hidden flex bg-[#0F1015] border border-[#232632] p-[2px] gap-[2px]">
               {activityMix.segments.map((seg) => (
                 <div
                   key={seg.name}
@@ -411,19 +458,19 @@ export default function CardioStatsView({ logs }) {
               ))}
             </div>
 
-            <div className="flex flex-wrap gap-x-4 gap-y-2 pt-0.5">
+            <div className="flex flex-wrap gap-2 pt-0.5">
               {activityMix.segments.map((seg) => (
                 <div
                   key={seg.name}
-                  className="flex items-center gap-1.5 text-xs"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F1015] border border-[#232632] px-2.5 py-1 text-xs"
                 >
                   <span
-                    className="w-2.5 h-2.5 rounded-full shrink-0"
+                    className="w-2 h-2 rounded-full shrink-0"
                     style={{ backgroundColor: seg.color }}
                   />
-                  <span className="text-white font-medium">{seg.name}</span>
-                  <span className="text-[#9CA3AF] tabular-nums">
-                    {Math.round(seg.pct)}% ({seg.minutes}m)
+                  <span className="text-white font-semibold">{seg.name}</span>
+                  <span className="font-mono text-[11px] font-semibold text-[#9CA3AF] tabular-nums">
+                    {Math.round(seg.pct)}% · {seg.minutes}m
                   </span>
                 </div>
               ))}
@@ -433,16 +480,16 @@ export default function CardioStatsView({ logs }) {
       </div>
 
       {/* Trend Line (1M | 3M | All) */}
-      <div className="rounded-2xl bg-[#1E1E1E] border border-[#2A2A2A] p-4 space-y-3">
+      <div className="rounded-2xl bg-gradient-to-b from-[#1A1C22] to-[#13141A] border border-[#282B36] pxs-sheen p-4 space-y-3 shadow-[0_12px_32px_rgba(0,0,0,0.4)]">
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="inline-flex rounded-lg bg-[#121212] border border-[#2A2A2A] p-0.5">
+          <div className="inline-flex rounded-xl bg-[#0F1015] border border-[#252833] p-1">
             <button
               type="button"
               onClick={() => setTrendMetric('minutes')}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${
+              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold tracking-tight transition active:scale-95 ${
                 trendMetric === 'minutes'
-                  ? 'bg-[#007BFF] text-white'
-                  : 'text-[#9CA3AF]'
+                  ? 'bg-pxs-accent text-white shadow-[0_4px_12px_rgba(var(--pxs-accent-rgb),0.3)]'
+                  : 'text-[#9CA3AF] hover:text-white'
               }`}
             >
               Weekly Min
@@ -450,26 +497,26 @@ export default function CardioStatsView({ logs }) {
             <button
               type="button"
               onClick={() => setTrendMetric('distance')}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${
+              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold tracking-tight transition active:scale-95 ${
                 trendMetric === 'distance'
-                  ? 'bg-[#007BFF] text-white'
-                  : 'text-[#9CA3AF]'
+                  ? 'bg-pxs-accent text-white shadow-[0_4px_12px_rgba(var(--pxs-accent-rgb),0.3)]'
+                  : 'text-[#9CA3AF] hover:text-white'
               }`}
             >
               Distance / Pace
             </button>
           </div>
 
-          <div className="inline-flex rounded-lg bg-[#121212] border border-[#2A2A2A] p-0.5">
+          <div className="inline-flex rounded-xl bg-[#0F1015] border border-[#252833] p-1">
             {['1M', '3M', 'All'].map((tf) => (
               <button
                 key={tf}
                 type="button"
                 onClick={() => setTimeframe(tf)}
-                className={`px-2 py-1 rounded-md text-[11px] font-semibold transition ${
+                className={`px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-bold transition active:scale-95 ${
                   timeframe === tf
-                    ? 'bg-[#2A2A2A] text-white'
-                    : 'text-[#9CA3AF]'
+                    ? 'bg-[#232735] text-white border border-[#34394A]'
+                    : 'text-[#9CA3AF] hover:text-white border border-transparent'
                 }`}
               >
                 {tf}
@@ -479,17 +526,21 @@ export default function CardioStatsView({ logs }) {
         </div>
 
         {activeBucket && (
-          <div className="flex items-center justify-between text-xs bg-[#121212] border border-[#2A2A2A] rounded-xl px-3 py-2">
-            <span className="text-[#9CA3AF]">
+          <div className="flex items-center justify-between gap-2 bg-[#0F1015] border border-[#232632] rounded-xl px-3.5 py-2.5">
+            <span className="font-mono text-[11px] font-semibold text-[#9CA3AF]">
               Week of {formatShortDate(activeBucket.date)}
             </span>
-            <div className="font-semibold text-white tabular-nums">
+            <div className="font-mono text-xs font-bold text-white tabular-nums">
               {trendMetric === 'minutes' ? (
-                <span>{Math.round(activeBucket.minutes)} min</span>
+                <span className="text-[#34D399]">
+                  {Math.round(activeBucket.minutes)} min
+                </span>
               ) : (
                 <span>
-                  {activeBucket.distanceKm.toFixed(2)} km
-                  <span className="text-[#9CA3AF] font-normal ml-2">
+                  <span className="text-[#7DD3FC]">
+                    {activeBucket.distanceKm.toFixed(2)} km
+                  </span>
+                  <span className="text-[#9CA3AF] font-medium ml-2">
                     ({formatPace(activeBucket.pace)})
                   </span>
                 </span>
@@ -499,98 +550,111 @@ export default function CardioStatsView({ logs }) {
         )}
 
         {trendChart.points.length === 0 ? (
-          <div className="h-36 flex items-center justify-center text-xs text-[#9CA3AF]">
+          <div className="h-36 rounded-xl bg-[#0F1015] border border-[#232632] flex items-center justify-center text-xs text-[#6B7280]">
             No cardio data in this timeframe.
           </div>
         ) : (
-          <svg
-            viewBox={`0 0 ${trendChart.width} ${trendChart.height}`}
-            className="w-full h-auto overflow-visible"
-          >
-            <defs>
-              <linearGradient id="cardioAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#10B981" stopOpacity="0.28" />
-                <stop offset="100%" stopColor="#10B981" stopOpacity="0.0" />
-              </linearGradient>
-            </defs>
+          <div className="w-full overflow-hidden rounded-xl bg-[#0F1015] border border-[#232632] px-2 py-2.5">
+            <svg
+              viewBox={`0 0 ${trendChart.width} ${trendChart.height}`}
+              className="w-full h-auto overflow-visible"
+            >
+              <defs>
+                <linearGradient id="cardioAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#34D399" stopOpacity="0.28" />
+                  <stop offset="100%" stopColor="#34D399" stopOpacity="0.0" />
+                </linearGradient>
+              </defs>
 
-            {trendChart.yTicks.map((tick, idx) => (
-              <g key={idx}>
-                <line
-                  x1={trendChart.pad.left}
-                  y1={tick.y}
-                  x2={trendChart.width - trendChart.pad.right}
-                  y2={tick.y}
-                  stroke="#2A2A2A"
-                  strokeWidth="1"
-                />
-                <text
-                  x={trendChart.pad.left - 6}
-                  y={tick.y + 3}
-                  textAnchor="end"
-                  fill="#9CA3AF"
-                  fontSize="9"
-                >
-                  {tick.val}
-                </text>
-              </g>
-            ))}
-
-            {trendArea && (
-              <polygon points={trendArea} fill="url(#cardioAreaGrad)" />
-            )}
-
-            {trendChart.points.length > 1 && (
-              <polyline
-                fill="none"
-                stroke="#10B981"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                points={trendPolyline}
-              />
-            )}
-
-            {trendChart.points.map((pt) => {
-              const isSelected = activeBucket?.key === pt.key;
-              return (
-                <g
-                  key={pt.key}
-                  onClick={() => setSelectedBucketKey(pt.key)}
-                  className="cursor-pointer"
-                >
-                  <circle
-                    cx={pt.x}
-                    cy={pt.y}
-                    r={isSelected ? 4.5 : 3}
-                    fill={isSelected ? '#FFFFFF' : '#10B981'}
-                    stroke="#10B981"
-                    strokeWidth={isSelected ? 2.5 : 1.5}
+              {trendChart.yTicks.map((tick, idx) => (
+                <g key={idx}>
+                  <line
+                    x1={trendChart.pad.left}
+                    y1={tick.y}
+                    x2={trendChart.width - trendChart.pad.right}
+                    y2={tick.y}
+                    stroke="#22252F"
+                    strokeWidth="1"
                   />
-                  <circle cx={pt.x} cy={pt.y} r="12" fill="transparent" />
+                  <text
+                    x={trendChart.pad.left - 6}
+                    y={tick.y + 3}
+                    textAnchor="end"
+                    fill="#6B7280"
+                    fontSize="9"
+                    fontFamily="JetBrains Mono, monospace"
+                  >
+                    {tick.val}
+                  </text>
                 </g>
-              );
-            })}
+              ))}
 
-            {trendChart.xTicks.map((tick, idx) => (
-              <text
-                key={idx}
-                x={tick.x}
-                y={trendChart.height - 5}
-                textAnchor={
-                  trendChart.xTicks.length === 1
-                    ? 'middle'
-                    : idx === 0
-                    ? 'start'
-                    : 'end'
-                }
-                fill="#9CA3AF"
-                fontSize="9"
-              >
-                {tick.label}
-              </text>
-            ))}
-          </svg>
+              {trendArea && (
+                <polygon points={trendArea} fill="url(#cardioAreaGrad)" />
+              )}
+
+              {trendChart.points.length > 1 && (
+                <polyline
+                  fill="none"
+                  stroke="#34D399"
+                  strokeWidth="2.25"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  points={trendPolyline}
+                />
+              )}
+
+              {trendChart.points.map((pt) => {
+                const isSelected = activeBucket?.key === pt.key;
+                return (
+                  <g
+                    key={pt.key}
+                    onClick={() => setSelectedBucketKey(pt.key)}
+                    className="cursor-pointer"
+                  >
+                    {isSelected && (
+                      <circle
+                        cx={pt.x}
+                        cy={pt.y}
+                        r={8}
+                        fill="#34D399"
+                        fillOpacity="0.18"
+                      />
+                    )}
+                    <circle
+                      cx={pt.x}
+                      cy={pt.y}
+                      r={isSelected ? 4.5 : 3}
+                      fill={isSelected ? '#FFFFFF' : '#34D399'}
+                      stroke="#34D399"
+                      strokeWidth={isSelected ? 2.5 : 1.5}
+                    />
+                    <circle cx={pt.x} cy={pt.y} r="12" fill="transparent" />
+                  </g>
+                );
+              })}
+
+              {trendChart.xTicks.map((tick, idx) => (
+                <text
+                  key={idx}
+                  x={tick.x}
+                  y={trendChart.height - 5}
+                  textAnchor={
+                    trendChart.xTicks.length === 1
+                      ? 'middle'
+                      : idx === 0
+                      ? 'start'
+                      : 'end'
+                  }
+                  fill="#6B7280"
+                  fontSize="9"
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  {tick.label}
+                </text>
+              ))}
+            </svg>
+          </div>
         )}
       </div>
     </div>

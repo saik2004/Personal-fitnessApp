@@ -106,64 +106,76 @@ export default function Cardio() {
     <div
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="min-h-screen bg-[#121212] text-white px-4 pt-5 pb-28 max-w-lg mx-auto"
+      className="min-h-dvh bg-[#060608] text-white pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]"
     >
-      {/* Header + Segmented Toggle */}
-      <div className="flex items-center justify-between mb-5">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight">Cardio</h1>
-          <p className="text-xs text-[#9CA3AF]">Manual sessions &amp; analytics</p>
-        </div>
+      {/* Sticky Header + Segmented Toggle */}
+      <header className="sticky top-0 z-20 border-b border-[#22252F] bg-[#060608]/85 backdrop-blur-md">
+        <div className="mx-auto flex max-w-xl items-center justify-between gap-3 px-4 py-3.5">
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-extrabold tracking-tight text-white leading-tight">
+              Cardio
+            </h1>
+            <p className="mt-0.5 text-xs text-[#9CA3AF]">
+              Manual sessions &amp; analytics
+            </p>
+          </div>
 
-        <div className="inline-flex rounded-xl bg-[#1E1E1E] border border-[#2A2A2A] p-1">
-          <button
-            type="button"
-            onClick={() => setActiveTab('log')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeTab === 'log'
-                ? 'bg-[#007BFF] text-white'
-                : 'text-[#9CA3AF] hover:text-white'
-            }`}
-          >
-            <Activity className="w-3.5 h-3.5" />
-            Log
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('stats')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              activeTab === 'stats'
-                ? 'bg-[#007BFF] text-white'
-                : 'text-[#9CA3AF] hover:text-white'
-            }`}
-          >
-            <BarChart2 className="w-3.5 h-3.5" />
-            Stats
-          </button>
+          <div className="inline-flex shrink-0 rounded-xl border border-[#252833] bg-[#0F1015] p-1">
+            <button
+              type="button"
+              onClick={() => setActiveTab('log')}
+              className={`flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 text-xs font-bold tracking-tight transition-all active:scale-95 ${
+                activeTab === 'log'
+                  ? 'bg-pxs-accent text-white shadow-[0_4px_12px_rgba(var(--pxs-accent-rgb),0.32),inset_0_1px_0_rgba(255,255,255,0.2)]'
+                  : 'text-[#9CA3AF] hover:text-white'
+              }`}
+            >
+              <Activity className="h-3.5 w-3.5" />
+              Log
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('stats')}
+              className={`flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 text-xs font-bold tracking-tight transition-all active:scale-95 ${
+                activeTab === 'stats'
+                  ? 'bg-pxs-accent text-white shadow-[0_4px_12px_rgba(var(--pxs-accent-rgb),0.32),inset_0_1px_0_rgba(255,255,255,0.2)]'
+                  : 'text-[#9CA3AF] hover:text-white'
+              }`}
+            >
+              <BarChart2 className="h-3.5 w-3.5" />
+              Stats
+            </button>
+          </div>
         </div>
+      </header>
+
+      {/* Main Content */}
+      <div className="mx-auto max-w-xl px-4 pt-4">
+        {error && (
+          <div className="mb-4 rounded-2xl border border-[#EF4444]/30 bg-[#EF4444]/10 px-4 py-3 text-xs text-[#FCA5A5]">
+            {error}
+          </div>
+        )}
+
+        {loading ? (
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-[#262934] bg-[#13141A] py-14">
+            <AppLoader />
+            <p className="mt-3 font-mono text-[11px] text-[#9CA3AF]">
+              Loading cardio sessions...
+            </p>
+          </div>
+        ) : activeTab === 'log' ? (
+          <CardioLogView
+            logs={logs}
+            onSaveCardio={handleSaveCardio}
+            onUpdateCardio={handleUpdateCardio}
+            onDeleteCardio={handleDeleteCardio}
+            saving={saving}
+          />
+        ) : (
+          <CardioStatsView logs={logs} />
+        )}
       </div>
-
-      {error && (
-        <div className="mb-4 rounded-xl bg-rose-500/10 border border-rose-500/30 px-3.5 py-2.5 text-xs text-rose-300">
-          {error}
-        </div>
-      )}
-
-      {loading ? (
-        <div className="py-16 flex justify-center">
-          <AppLoader />
-        </div>
-      ) : activeTab === 'log' ? (
-        <CardioLogView
-          logs={logs}
-          onSaveCardio={handleSaveCardio}
-          onUpdateCardio={handleUpdateCardio}
-          onDeleteCardio={handleDeleteCardio}
-          saving={saving}
-        />
-      ) : (
-        <CardioStatsView logs={logs} />
-      )}
     </div>
   );
 }

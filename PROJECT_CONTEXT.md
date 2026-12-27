@@ -81,10 +81,41 @@
 
 ## 7. Handoff Log
 
-- **Current Status:** Phase 6.3 (Surgical Bug Bash) complete and verified across `/server` and `/client/src`. All core features (Phases 0–6.2) are stable and bug-free.
-  - **Phase 6.3 Fixes:**
-    - **Hero Card Day-Switch Sync:** Fixed `Home.jsx`, `HeroCard.jsx`, and `PickDayDrawer.jsx` so switching split days immediately renders the selected day's exercises and only shows `In Progress` / `Resume Workout` when the active `useWorkoutStore` draft matches the displayed split day.
-    - **Mid-Session Exercise Delete:** Flagged `+ Add` exercises (`isAddedMidSession: true`) in `useWorkoutStore.js`, `ActiveWorkout.jsx`, and `ExerciseCard.jsx` with a header `Trash2` button exclusively for mid-session additions (preset split exercises remain protected), safely updating `localStorage` and clamping the active swipe card index.
-    - **Weight Goal Persistence:** Fixed Weight Goal save/fetch hydration across `/server` and `/client/src` so locked goals (`startWeightKg`, `targetWeightKg`, lock state) persist cleanly in MongoDB and rehydrate into the Goal Card and SVG trend chart after refresh.
-- **Completed Phases:** Phase 0 (Base Setup), Phase 1 (Backend Pillar), Phase 2 (Frontend Shell, Design System & Global Stores), Phase 3A (Exercise Library & Split Templates), Phase 3B (Home Dashboard), Phase 4 (Active Workout & Global Rest Timer), Phase 5 (History Page — Workouts Only), Phase 6 (Weight Log & Cardio Pages), Phase 6.2 (Mesocycle/RIR Engine & Journey Week Tracker), Phase 6.3 (Surgical Bug Bash).
-- **Next Phase:** **Phase 6.5 — UI Crystallization & Brand Identity** (minimalist SVG brand logo/wordmark, core shell elevation, `tabular-nums` precision, and screen-by-screen dark-mode polish), followed by **Phase 7 — PWA Setup & Deployment**.
+# PXS Fitness PWA — Phase 6.5 ("Telemetry Dark") Handoff
+
+## 1. Tech Stack & Project Guardrails
+- **App:** PXS (Personal mobile-first fitness PWA)
+- **Stack:** React, Vite, JavaScript (ES Modules), Tailwind CSS v3, Zustand (`useAppStore`, `useWorkoutStore`, `useTimerStore`), Lucide React, Node.js/Express (CommonJS), MongoDB/Mongoose, Cloudinary.
+- **Workflow Rule:** One file at a time. Preserve 100% of existing state, API calls, and business logic unless an explicit UI/UX enhancement is requested. Use targeted line replacements for small tweaks instead of full rewrites.
+
+## 2. "Telemetry Dark" Design System (Locked)
+- **Canvas:** OLED `#060608` with sticky blurred headers (`bg-[#060608]/85 backdrop-blur-md border-b border-[#22252F]`) and bottom-dock clearance (`pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]`).
+- **Surfaces:** Charcoal gradient cards (`bg-gradient-to-b from-[#1A1C22] to-[#13141A]` / `#121318`, `border-[#282B36]`, `pxs-sheen`), recessed inner wells (`#0F1015`, `border-[#232632]`).
+- **Typography:** `Inter` for bold/extrabold headings (`tracking-tight`), `JetBrains Mono` (`font-mono tabular-nums`) for all metrics, dates, counts, and axis labels.
+- **Color Discipline:**
+  - `pxs-accent` (`--pxs-accent`, Cobalt `#2F81F7` / Crimson `#F43F5E`) reserved strictly for primary CTAs, active tabs, selected calendar dates, and input focus rings.
+  - Module accents: **History** (`pxs-accent` + emerald `#34D399` logged + amber `#F59E0B` today), **Weight** (Ice Sky `#38BDF8` + Volt Lime `#A3E635` LED matrix), **Cardio** (Emerald `#34D399` + Sky `#38BDF8` distance + Amber `#F59E0B` steps/today).
+- **UI Patterns (Mandatory):**
+  - **No native Chrome `<input type="date">` or expanding dropdowns.** Always use custom Telemetry Dark popup modals (`fixed inset-0 bg-[#060608]/80 backdrop-blur-md`) with a full-width Mon–Sun grid, amber Today box with corner ping dot, logged indicator bars, and `Today` / `Yesterday` 1-tap chips.
+  - High-contrast, zero wasted space, no clumsy stacked boxes.
+
+## 3. Completed in This Session
+### #6 History (Complete)
+- `client/src/components/history/HistoryCalendar.jsx` — Full-width `h-10` Mon–Sun grid, monthly logged-days pill (`{n}d`), unique amber Today tile with corner dot, emerald logged workout bars, solid `pxs-accent` selected tile.
+- `client/src/components/history/WorkoutDayCard.jsx` — Charcoal depth card, top row date/time only, compact `9px` mesocycle pill moved inline next to split name, recessed `#0F1015` Level 2 exercise manifest with `01/02` mono serials.
+- `client/src/components/history/ExerciseDetailModal.jsx` — Top muscle-color telemetry rail + dot-matrix spread, recessed `#0F1015` sets table (view & edit), left-bordered non-italic note display, confirmed delete box.
+- `client/src/pages/History.jsx` — OLED `#060608` canvas, sticky header, Weight Log (sky) & Cardio Log (emerald) shortcut cards, 14-day feed + archived date lookup states.
+
+### #7 Weight & Cardio Logs (Complete)
+- `client/src/components/weight/WeightLogView.jsx` — Sky telemetry rail, Quick Weigh-In card, custom `WeightDatePickerModal` popup for both quick-log and inline edit, mono weigh-in history with goal-aware delta colors.
+- `client/src/components/weight/WeightStatsView.jsx`:
+  - Lockable Goal Card with **4-row × 32-column glowing LED dot-matrix progress bar** (boosted Volt Lime `#A3E635` glow, auto-switches to Mint Emerald `#34D399` when reached) + glowing `KG LEFT` / `% done` hero readout.
+  - **Weekly Check-In (Mon → Mon)** card replacing the old rolling 7-day average: `<` `>` week switcher, net change formatted automatically in `g` (< 1 kg) or `kg` (≥ 1 kg), Start / End / highlighted Week Avg 3-column grid, and integrated bottom water-weight cue (`Droplets` icon).
+  - Time-scaled SVG Weight Trend chart in recessed `#0F1015` well with dotted emerald goal line and tap-to-inspect points.
+- `client/src/pages/WeightLog.jsx` — OLED canvas, sticky header with recessed `Log / Stats` segmented toggle, swipe-to-switch preserved.
+- `client/src/components/cardio/CardioLogView.jsx` — Emerald telemetry rail, emerald activity preset chips, custom `CardioDatePickerModal` popup for quick-log & inline edit, color-coded mono session pills (emerald min, sky km, amber steps).
+- `client/src/components/cardio/CardioStatsView.jsx` — 30-day KPI strip, Mon–Sun emerald gradient bar chart with Today highlight, 30-day segmented activity mix, and weekly aggregated trend line (`Weekly Min` / `Distance & Pace`, `1M | 3M | All`).
+- `client/src/pages/Cardio.jsx` — OLED canvas, sticky header with recessed `Log / Stats` segmented toggle, swipe-to-switch preserved.
+
+## 4. Next Up
+Continue Phase 6.5 Telemetry Dark refactoring on the remaining pages/components (e.g., Exercises, Splits, Settings/Modals) or proceed to Phase 7 polish. Wait for me to paste the next file.

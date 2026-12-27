@@ -127,7 +127,7 @@ export default function ExerciseDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-xs sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#060608]/80 backdrop-blur-md sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={`${exercise.name} details`}
@@ -140,17 +140,32 @@ export default function ExerciseDetailModal({
         className="fixed inset-0 cursor-default"
       />
 
-      <div className="relative z-10 flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-[#2A2A2A] bg-[#1E1E1E] shadow-2xl sm:rounded-3xl">
-        {/* Accent Top Bar */}
+      <div className="relative z-10 flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-[#282B36] bg-gradient-to-b from-[#1A1C22] to-[#13141A] pxs-sheen shadow-[0_24px_64px_rgba(0,0,0,0.85)] sm:rounded-2xl pb-safe">
+        {/* Top Muscle Telemetry Rail */}
         <div
-          className="h-1 w-full shrink-0"
+          className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[2px]"
+          style={{
+            background: `linear-gradient(90deg, transparent 0%, ${muscleColor} 50%, transparent 100%)`,
+            boxShadow: `0 0 14px ${muscleColor}99`,
+          }}
+        />
+        {/* Subtle Dot-Matrix & Muscle Color Spread */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-[radial-gradient(rgba(255,255,255,0.045)_1px,transparent_1px)] [background-size:14px_14px] [mask-image:linear-gradient(to_bottom,black,transparent)]" />
+        <div
+          className="pointer-events-none absolute -top-12 -left-10 h-32 w-32 rounded-full opacity-[0.2] blur-3xl"
           style={{ backgroundColor: muscleColor }}
+        />
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 h-20"
+          style={{
+            background: `linear-gradient(180deg, ${muscleColor}16 0%, transparent 100%)`,
+          }}
         />
 
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-[#2A2A2A] px-5 py-4">
+        <div className="relative z-10 flex items-start justify-between gap-3 border-b border-[#252833] px-5 py-4 shrink-0">
           <div className="min-w-0 flex-1">
-            <p className="mb-1 text-[11px] font-medium text-[#9CA3AF]">
+            <p className="mb-1.5 font-mono text-[11px] font-medium tabular-nums text-[#9CA3AF]">
               {workout.splitDayLabel || 'Workout'} · {formatModalDate(workout.date)}
             </p>
             <MuscleBadge
@@ -163,23 +178,23 @@ export default function ExerciseDetailModal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#2A2A2A] bg-[#121212] text-[#9CA3AF] transition-colors hover:text-white"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#2C303D] bg-[#1E2028] hover:border-[#3A3F50] hover:bg-[#242732] text-[#9CA3AF] hover:text-white active:scale-95 transition"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Scrollable Body */}
-        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+        <div className="relative z-10 flex-1 space-y-4 overflow-y-auto no-scrollbar px-5 py-4">
           {/* Swap Details Banner */}
           {exercise.wasSwapped && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-300">
-              <ArrowLeftRight className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+            <div className="flex items-start gap-2.5 rounded-xl border border-[#F59E0B]/30 bg-[#F59E0B]/10 px-3.5 py-2.5 text-xs">
+              <ArrowLeftRight className="mt-0.5 h-4 w-4 shrink-0 text-[#F59E0B]" />
               <div>
-                <p className="font-semibold text-amber-300">Swapped Exercise</p>
-                <p className="mt-0.5 text-amber-200/80">
+                <p className="font-semibold text-[#FCD34D]">Swapped Exercise</p>
+                <p className="mt-0.5 text-[#D1D5DB]">
                   Replaced{' '}
-                  <span className="font-medium text-white">
+                  <span className="font-semibold text-white">
                     {exercise.swappedFromName || 'scheduled exercise'}
                   </span>{' '}
                   for this session.
@@ -190,7 +205,7 @@ export default function ExerciseDetailModal({
 
           {/* Error Banner */}
           {errorMsg && (
-            <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-300">
+            <div className="rounded-xl border border-[#EF4444]/30 bg-[#EF4444]/10 px-3.5 py-2.5 text-xs text-[#EF4444]">
               {errorMsg}
             </div>
           )}
@@ -198,49 +213,49 @@ export default function ExerciseDetailModal({
           {/* Sets Table (View vs Edit) */}
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">
+              <h4 className="text-xs font-bold tracking-tight text-white">
                 Logged Sets
               </h4>
               {isEditing && (
                 <button
                   type="button"
                   onClick={handleAddSetRow}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#007BFF]/40 bg-[#007BFF]/10 px-2.5 py-1 text-xs font-medium text-[#007BFF] transition-colors hover:bg-[#007BFF]/20"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#323747] bg-[#1E212B] hover:bg-[#262A36] px-2.5 py-1.5 text-xs font-semibold text-white active:scale-95 transition"
                 >
-                  <Plus className="h-3.5 w-3.5" />
+                  <Plus className="h-3.5 w-3.5 text-pxs-accent" />
                   Add Set
                 </button>
               )}
             </div>
 
             {!isEditing ? (
-              <div className="overflow-hidden rounded-xl border border-[#2A2A2A] bg-[#121212]">
-                <div className="grid grid-cols-3 border-b border-[#2A2A2A] bg-[#181818] px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
-                  <span>Set #</span>
+              <div className="overflow-hidden rounded-xl border border-[#252833] bg-[#0F1015]">
+                <div className="grid grid-cols-3 border-b border-[#22252F] bg-[#15171F] px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6B7280]">
+                  <span>Set</span>
                   <span className="text-center">Weight</span>
                   <span className="text-right">Reps</span>
                 </div>
 
                 {sets.length === 0 ? (
-                  <div className="px-4 py-4 text-center text-xs text-[#9CA3AF]">
+                  <div className="px-4 py-5 text-center text-xs text-[#6B7280]">
                     No sets logged.
                   </div>
                 ) : (
-                  <div className="divide-y divide-[#2A2A2A]">
+                  <div className="divide-y divide-[#1E212B]">
                     {sets.map((s, idx) => (
                       <div
                         key={idx}
                         className="grid grid-cols-3 items-center px-4 py-2.5 text-sm"
                       >
-                        <span className="font-medium text-[#9CA3AF]">
-                          Set {idx + 1}
+                        <span className="font-mono text-xs font-bold tabular-nums text-[#9CA3AF]">
+                          {String(idx + 1).padStart(2, '0')}
                         </span>
-                        <span className="text-center font-semibold text-white">
+                        <span className="text-center font-mono text-sm font-bold tabular-nums text-white">
                           {s.weight !== undefined && s.weight !== null && s.weight !== ''
                             ? `${s.weight} kg`
                             : '—'}
                         </span>
-                        <span className="text-right font-semibold text-white">
+                        <span className="text-right font-mono text-sm font-bold tabular-nums text-white">
                           {s.reps !== undefined && s.reps !== null && s.reps !== ''
                             ? s.reps
                             : '—'}
@@ -251,27 +266,27 @@ export default function ExerciseDetailModal({
                 )}
               </div>
             ) : (
-              <div className="overflow-hidden rounded-xl border border-[#2A2A2A] bg-[#121212]">
-                <div className="grid grid-cols-[48px_1fr_1fr_36px] gap-2 border-b border-[#2A2A2A] bg-[#181818] px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
-                  <span>Set #</span>
+              <div className="overflow-hidden rounded-xl border border-[#252833] bg-[#0F1015]">
+                <div className="grid grid-cols-[44px_1fr_1fr_36px] gap-2 border-b border-[#22252F] bg-[#15171F] px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6B7280]">
+                  <span>Set</span>
                   <span>Weight (kg)</span>
                   <span>Reps</span>
                   <span />
                 </div>
 
                 {draftSets.length === 0 ? (
-                  <div className="px-4 py-4 text-center text-xs text-[#9CA3AF]">
-                    No sets. Tap &ldquo;+ Add Set&rdquo; above.
+                  <div className="px-4 py-5 text-center text-xs text-[#6B7280]">
+                    No sets. Tap Add Set above.
                   </div>
                 ) : (
-                  <div className="divide-y divide-[#2A2A2A]">
+                  <div className="divide-y divide-[#1E212B]">
                     {draftSets.map((row, idx) => (
                       <div
                         key={idx}
-                        className="grid grid-cols-[48px_1fr_1fr_36px] items-center gap-2 px-3 py-2"
+                        className="grid grid-cols-[44px_1fr_1fr_36px] items-center gap-2 px-3 py-2"
                       >
-                        <span className="text-xs font-medium text-[#9CA3AF]">
-                          #{idx + 1}
+                        <span className="font-mono text-xs font-bold tabular-nums text-[#9CA3AF]">
+                          {String(idx + 1).padStart(2, '0')}
                         </span>
                         <input
                           type="number"
@@ -283,7 +298,7 @@ export default function ExerciseDetailModal({
                             handleSetFieldChange(idx, 'weight', e.target.value)
                           }
                           placeholder="0"
-                          className="w-full rounded-lg border border-[#2A2A2A] bg-[#1E1E1E] px-2.5 py-1.5 text-sm text-white outline-none focus:border-[#007BFF]"
+                          className="min-h-[40px] w-full rounded-lg border border-[#2C303D] bg-[#1E2028] px-2.5 py-1.5 font-mono text-sm font-semibold tabular-nums text-white placeholder-[#4B5563] outline-none focus:border-pxs-accent transition"
                         />
                         <input
                           type="number"
@@ -294,13 +309,13 @@ export default function ExerciseDetailModal({
                             handleSetFieldChange(idx, 'reps', e.target.value)
                           }
                           placeholder="0"
-                          className="w-full rounded-lg border border-[#2A2A2A] bg-[#1E1E1E] px-2.5 py-1.5 text-sm text-white outline-none focus:border-[#007BFF]"
+                          className="min-h-[40px] w-full rounded-lg border border-[#2C303D] bg-[#1E2028] px-2.5 py-1.5 font-mono text-sm font-semibold tabular-nums text-white placeholder-[#4B5563] outline-none focus:border-pxs-accent transition"
                         />
                         <button
                           type="button"
                           onClick={() => handleRemoveSetRow(idx)}
                           aria-label={`Remove set ${idx + 1}`}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg text-[#9CA3AF] transition-colors hover:bg-red-500/15 hover:text-red-400"
+                          className="flex h-9 w-9 items-center justify-center rounded-lg text-[#6B7280] transition-colors hover:bg-[#EF4444]/12 hover:text-[#EF4444]"
                         >
                           <X className="h-4 w-4" />
                         </button>
@@ -314,19 +329,19 @@ export default function ExerciseDetailModal({
 
           {/* Exercise Note */}
           <div>
-            <h4 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">
-              <StickyNote className="h-3.5 w-3.5 text-[#007BFF]" />
+            <h4 className="mb-2 flex items-center gap-1.5 text-xs font-bold tracking-tight text-white">
+              <StickyNote className="h-3.5 w-3.5 text-[#9CA3AF]" />
               Exercise Note
             </h4>
 
             {!isEditing ? (
-              <div className="rounded-xl border border-[#2A2A2A] bg-[#121212] px-3.5 py-3 text-sm text-white/90">
+              <div className="rounded-xl border border-[#252833] bg-[#0F1015] px-3.5 py-3 text-sm text-[#D1D5DB]">
                 {exercise.note && exercise.note.trim() ? (
-                  <p className="whitespace-pre-wrap leading-relaxed">
+                  <p className="border-l-2 border-[#383D4F] pl-2.5 whitespace-pre-wrap leading-relaxed text-xs text-[#D1D5DB]">
                     {exercise.note}
                   </p>
                 ) : (
-                  <p className="text-xs italic text-[#9CA3AF]">
+                  <p className="text-xs text-[#6B7280]">
                     No note logged for this exercise.
                   </p>
                 )}
@@ -337,23 +352,23 @@ export default function ExerciseDetailModal({
                 value={draftNote}
                 onChange={(e) => setDraftNote(e.target.value)}
                 placeholder="Add cues, RPE, form notes..."
-                className="w-full resize-none rounded-xl border border-[#2A2A2A] bg-[#121212] px-3.5 py-2.5 text-sm text-white placeholder-[#9CA3AF]/60 outline-none focus:border-[#007BFF]"
+                className="w-full resize-none rounded-xl border border-[#282C38] bg-[#0F1015] px-3.5 py-2.5 text-sm text-white placeholder-[#6B7280] outline-none focus:border-pxs-accent transition"
               />
             )}
           </div>
 
           {/* Delete Confirmation Box */}
           {confirmDelete && !isEditing && (
-            <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-3.5">
+            <div className="rounded-xl border border-[#EF4444]/35 bg-[#EF4444]/10 p-3.5">
               <div className="flex items-start gap-2.5">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#EF4444]" />
                 <div className="flex-1 text-xs">
-                  <p className="font-semibold text-red-300">
+                  <p className="font-bold text-[#FCA5A5]">
                     Delete entire workout log?
                   </p>
-                  <p className="mt-1 text-red-200/80">
+                  <p className="mt-1 text-[#D1D5DB] leading-relaxed">
                     This will permanently remove{' '}
-                    <span className="font-medium text-white">
+                    <span className="font-semibold text-white">
                       {workout.splitDayLabel || 'this session'}
                     </span>{' '}
                     ({formatModalDate(workout.date)}) from your history.
@@ -365,7 +380,7 @@ export default function ExerciseDetailModal({
                   type="button"
                   disabled={isDeleting}
                   onClick={() => setConfirmDelete(false)}
-                  className="rounded-lg border border-[#2A2A2A] bg-[#121212] px-3 py-1.5 text-xs font-medium text-[#9CA3AF] hover:text-white"
+                  className="min-h-[38px] rounded-lg border border-[#2C303D] bg-[#14161D] px-3.5 text-xs font-semibold text-[#D1D5DB] hover:text-white active:scale-95 transition"
                 >
                   Cancel
                 </button>
@@ -373,7 +388,7 @@ export default function ExerciseDetailModal({
                   type="button"
                   disabled={isDeleting}
                   onClick={handleConfirmDelete}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-red-500 disabled:opacity-50"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#EF4444] hover:bg-[#DC2626] px-3.5 text-xs font-semibold text-white active:scale-95 transition disabled:opacity-50"
                 >
                   {isDeleting ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -388,13 +403,13 @@ export default function ExerciseDetailModal({
         </div>
 
         {/* Footer Actions */}
-        <div className="border-t border-[#2A2A2A] bg-[#181818] px-5 py-3.5">
+        <div className="relative z-10 border-t border-[#22252F] bg-[#14161D] px-5 py-3.5 shrink-0">
           {!isEditing ? (
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-2.5">
               <button
                 type="button"
                 onClick={() => setConfirmDelete((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs font-semibold text-red-400 transition-colors hover:bg-red-500/20"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#EF4444]/30 bg-[#EF4444]/10 hover:border-[#EF4444]/50 hover:bg-[#EF4444]/18 px-3.5 text-xs font-semibold text-[#EF4444] active:scale-[0.98] transition"
               >
                 <Trash2 className="h-4 w-4" />
                 Delete Workout
@@ -406,10 +421,10 @@ export default function ExerciseDetailModal({
                   setConfirmDelete(false);
                   setIsEditing(true);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#007BFF] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0069D9] active:scale-95"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-pxs-accent hover:brightness-110 px-4 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(var(--pxs-accent-rgb),0.28),inset_0_1px_0_rgba(255,255,255,0.2)] active:scale-[0.98] transition"
               >
                 <Pencil className="h-4 w-4" />
-                Edit Sets & Note
+                Edit Sets &amp; Note
               </button>
             </div>
           ) : (
@@ -421,7 +436,7 @@ export default function ExerciseDetailModal({
                   setIsEditing(false);
                   setErrorMsg('');
                 }}
-                className="rounded-xl border border-[#2A2A2A] bg-[#121212] px-4 py-2.5 text-xs font-semibold text-[#9CA3AF] transition-colors hover:text-white"
+                className="min-h-[44px] rounded-xl border border-[#2C303D] bg-[#1C1F28] hover:bg-[#242834] px-4 text-xs font-semibold text-[#D1D5DB] hover:text-white active:scale-[0.98] transition"
               >
                 Cancel
               </button>
@@ -429,7 +444,7 @@ export default function ExerciseDetailModal({
                 type="button"
                 disabled={isSaving}
                 onClick={handleSave}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#007BFF] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0069D9] active:scale-95 disabled:opacity-50"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-pxs-accent hover:brightness-110 px-4 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(var(--pxs-accent-rgb),0.28),inset_0_1px_0_rgba(255,255,255,0.2)] active:scale-[0.98] transition disabled:opacity-50"
               >
                 {isSaving ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
