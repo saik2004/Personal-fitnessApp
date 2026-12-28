@@ -9,6 +9,7 @@ import {
   RotateCw,
 } from "lucide-react";
 import { useAppStore } from "../store/useAppStore";
+import AppLoader from "./AppLoader";
 
 let ytApiPromise = null;
 
@@ -56,6 +57,23 @@ function extractYouTubeId(url) {
   return null;
 }
 
+function optimizeCloudinaryVideoUrl(url) {
+  if (!url || typeof url !== "string") return url;
+  const marker = "/video/upload/";
+  const idx = url.indexOf(marker);
+  if (idx === -1) return url;
+
+  const afterUpload = url.slice(idx + marker.length);
+  const firstSegment = afterUpload.split("/")[0] || "";
+  const alreadyTransformed =
+    firstSegment.includes(",") ||
+    /^(f_|q_|c_|w_|h_|vc_|ac_|br_|so_|eo_|du_|sp_|t_)/.test(firstSegment);
+
+  if (alreadyTransformed) return url;
+
+  return `${url.slice(0, idx + marker.length)}f_auto,q_auto/${afterUpload}`;
+}
+
 function formatTime(seconds) {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
   const mins = Math.floor(seconds / 60);
@@ -72,6 +90,7 @@ export default function VideoPopup() {
   const ytPlayerRef = useRef(null);
 
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [aspectMode, setAspectMode] = useState("9:16");
   const [remainingPercent, setRemainingPercent] = useState(100);
   const [currentTime, setCurrentTime] = useState(0);
@@ -83,10 +102,19 @@ export default function VideoPopup() {
     [videoType, videoUrl],
   );
 
+  const resolvedVideoUrl = useMemo(
+    () =>
+      videoType === "cloudinary"
+        ? optimizeCloudinaryVideoUrl(videoUrl)
+        : videoUrl,
+    [videoType, videoUrl],
+  );
+
   // Reset modal state & handle Escape key / body scroll lock
   useEffect(() => {
     if (!isOpen) return undefined;
 
+    setIsLoading(!(videoType === "youtube" && !youtubeId));
     setRemainingPercent(100);
     setCurrentTime(0);
     setDuration(0);
@@ -107,7 +135,7 @@ export default function VideoPopup() {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isOpen, videoType, videoUrl, closeVideoPopup]);
+  }, [isOpen, videoType, videoUrl, youtubeId, closeVideoPopup]);
 
   // Mount YouTube IFrame Player API & poll duration/currentTime for backward red bar
   useEffect(() => {
@@ -153,7 +181,16 @@ export default function VideoPopup() {
               iframe.style.height = "100%";
               iframe.style.display = "block";
               iframe.style.border = "0";
+              iframe.addEventListener(
+                "load",
+                () => {
+                  if (!cancelled) setIsLoading(false);
+                },
+                { once: true },
+              );
             }
+
+            setIsLoading(false);
 
             const dur = event.target.getDuration?.() || 0;
             if (dur > 0) {
@@ -161,11 +198,15 @@ export default function VideoPopup() {
               setRemainingPercent(100);
             }
           },
+          onError: () => {
+            if (!cancelled) setIsLoading(false);
+          },
           onStateChange: (event) => {
             if (cancelled) return;
             const state = event.data;
             if (state === YT.PlayerState.PLAYING) {
               setIsPlaying(true);
+              setIsLoading(false);
             } else if (
               state === YT.PlayerState.PAUSED ||
               state === YT.PlayerState.ENDED
@@ -335,7 +376,6 @@ export default function VideoPopup() {
         />
       </div>
 
-     
       {/* Top minimal bar */}
       <div className="flex items-center justify-between px-3 py-2 shrink-0">
         <p className="text-sm font-medium text-white truncate pr-3">
@@ -393,10 +433,15 @@ export default function VideoPopup() {
             >
               <video
                 ref={videoRef}
-                src={videoUrl}
+                src={resolvedVideoUrl}
                 autoPlay
                 playsInline
                 loop
+                onLoadStart={() => setIsLoading(true)}
+                onWaiting={() => setIsLoading(true)}
+                onCanPlay={() => setIsLoading(false)}
+                onPlaying={() => setIsLoading(false)}
+                onError={() => setIsLoading(false)}
                 onTimeUpdate={handleTimeUpdate}
                 onLoadedMetadata={handleLoadedMetadata}
                 onPlay={() => setIsPlaying(true)}
@@ -404,7 +449,7 @@ export default function VideoPopup() {
                 className="w-full h-full object-contain bg-black"
               />
 
-              {showCenterFeedback || !isPlaying ? (
+              {!isLoading && (showCenterFeedback || !isPlaying) ? (
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                   <div className="w-14 h-14 rounded-full bg-black/65 border border-white/15 flex items-center justify-center">
                     {isPlaying ? (
@@ -415,6 +460,13 @@ export default function VideoPopup() {
                   </div>
                 </div>
               ) : null}
+            </div>
+          )}
+
+          {/* Loading / Buffering Overlay */}
+          {isLoading && (
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#060608]/80 backdrop-blur-sm pointer-events-none">
+              <AppLoader label="Loading video" className="py-0" />
             </div>
           )}
         </div>

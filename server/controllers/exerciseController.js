@@ -1,8 +1,46 @@
 const Exercise = require('../models/Exercise');
 const {
+  cloudinary,
   uploadVideoBuffer,
   deleteCloudinaryVideo,
 } = require('../config/cloudinary');
+
+const CLOUDINARY_VIDEO_FOLDER = 'fitness-pwa/exercises';
+
+const getCloudinarySignature = async (req, res, next) => {
+  try {
+    const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+    const apiKey = process.env.CLOUDINARY_API_KEY;
+    const apiSecret = process.env.CLOUDINARY_API_SECRET;
+
+    if (!cloudName || !apiKey || !apiSecret) {
+      const error = new Error('Cloudinary environment variables are not configured');
+      error.statusCode = 500;
+      return next(error);
+    }
+
+    const timestamp = Math.round(Date.now() / 1000);
+    const paramsToSign = {
+      folder: CLOUDINARY_VIDEO_FOLDER,
+      timestamp,
+    };
+
+    const signature = cloudinary.utils.api_sign_request(paramsToSign, apiSecret);
+
+    res.json({
+      success: true,
+      data: {
+        signature,
+        timestamp,
+        folder: CLOUDINARY_VIDEO_FOLDER,
+        cloudName,
+        apiKey,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 
 const getExercises = async (req, res, next) => {
   try {
@@ -43,18 +81,25 @@ const createExercise = async (req, res, next) => {
     const { name, muscleGroup, defaultRestSeconds } = req.body;
     let videoType = req.body.videoType || 'none';
     let videoUrl = req.body.videoUrl || null;
-    let videoPublicId = null;
+    let videoPublicId = req.body.videoPublicId || null;
 
     if (req.file) {
       const uploaded = await uploadVideoBuffer(req.file.buffer, req.file.originalname);
       videoType = 'cloudinary';
       videoUrl = uploaded.videoUrl;
       videoPublicId = uploaded.videoPublicId;
-    } else if (videoType === 'youtube' && videoUrl) {
-      videoUrl = videoUrl.trim();
+    } else if (videoType === 'cloudinary' && videoUrl && String(videoUrl).trim()) {
+      videoType = 'cloudinary';
+      videoUrl = String(videoUrl).trim();
+      videoPublicId = videoPublicId ? String(videoPublicId).trim() : null;
+    } else if (videoType === 'youtube' && videoUrl && String(videoUrl).trim()) {
+      videoType = 'youtube';
+      videoUrl = String(videoUrl).trim();
+      videoPublicId = null;
     } else {
       videoType = 'none';
       videoUrl = null;
+      videoPublicId = null;
     }
 
     const parsedRest =
@@ -118,7 +163,14 @@ const updateExercise = async (req, res, next) => {
       return next(error);
     }
 
-    const { name, muscleGroup, videoType, videoUrl, defaultRestSeconds } = req.body;
+    const {
+      name,
+      muscleGroup,
+      videoType,
+      videoUrl,
+      videoPublicId,
+      defaultRestSeconds,
+    } = req.body;
 
     if (name !== undefined) exercise.name = name;
     if (muscleGroup !== undefined) exercise.muscleGroup = muscleGroup;
@@ -141,13 +193,31 @@ const updateExercise = async (req, res, next) => {
       exercise.videoUrl = uploaded.videoUrl;
       exercise.videoPublicId = uploaded.videoPublicId;
     } else if (videoType !== undefined) {
-      if (videoType === 'youtube') {
+      if (videoType === 'cloudinary') {
+        const trimmedUrl = videoUrl ? String(videoUrl).trim() : '';
+        const trimmedPublicId = videoPublicId ? String(videoPublicId).trim() : null;
+
+        if (trimmedUrl) {
+          if (
+            trimmedPublicId &&
+            exercise.videoPublicId &&
+            exercise.videoPublicId !== trimmedPublicId
+          ) {
+            await deleteCloudinaryVideo(exercise.videoPublicId);
+          }
+          exercise.videoType = 'cloudinary';
+          exercise.videoUrl = trimmedUrl;
+          if (videoPublicId !== undefined) {
+            exercise.videoPublicId = trimmedPublicId;
+          }
+        }
+      } else if (videoType === 'youtube') {
         if (exercise.videoPublicId) {
           await deleteCloudinaryVideo(exercise.videoPublicId);
           exercise.videoPublicId = null;
         }
         exercise.videoType = 'youtube';
-        exercise.videoUrl = videoUrl ? videoUrl.trim() : null;
+        exercise.videoUrl = videoUrl ? String(videoUrl).trim() : null;
       } else if (videoType === 'none') {
         if (exercise.videoPublicId) {
           await deleteCloudinaryVideo(exercise.videoPublicId);
@@ -219,6 +289,7 @@ const deleteExercise = async (req, res, next) => {
 };
 
 module.exports = {
+  getCloudinarySignature,
   getExercises,
   getExerciseById,
   createExercise,

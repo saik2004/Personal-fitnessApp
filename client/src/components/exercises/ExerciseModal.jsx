@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import axios from 'axios';
 import {
   X,
   Upload,
@@ -19,6 +20,9 @@ const VIDEO_SOURCES = [
   { id: 'cloudinary', label: 'Upload', icon: Upload },
   { id: 'youtube', label: 'YouTube', icon: Video },
 ];
+
+const MAX_VIDEO_SIZE_BYTES = 100 * 1024 * 1024; // 100 MB limit
+const VIDEO_UPLOAD_TIMEOUT_MS = 300000; // 5 minutes for large video uploads
 
 function formatSecondsPreview(val) {
   const secs = Number(val);
@@ -78,6 +82,10 @@ export default function ExerciseModal({ isOpen, onClose, exercise, onSaved }) {
       setError('Please select a valid video file.');
       return;
     }
+    if (file.size > MAX_VIDEO_SIZE_BYTES) {
+      setError('Video file is too large. Maximum allowed size is 100MB.');
+      return;
+    }
     setError('');
     setVideoFile(file);
   };
@@ -112,59 +120,85 @@ export default function ExerciseModal({ isOpen, onClose, exercise, onSaved }) {
     setUploadProgress(0);
 
     try {
-      let response;
+      let finalVideoUrl = '';
+      let finalVideoPublicId = null;
 
       if (videoType === 'cloudinary' && videoFile) {
-        const formData = new FormData();
-        formData.append('name', trimmedName);
-        formData.append('muscleGroup', muscleGroup);
-        formData.append('videoType', 'cloudinary');
-        formData.append('video', videoFile);
-        if (parsedRest !== null) {
-          formData.append('defaultRestSeconds', String(parsedRest));
+        // 1. Request a short-lived signed upload payload from our backend
+        const sigResponse = await api.get('/exercises/cloudinary-signature');
+        const sigData = sigResponse.data?.data ?? sigResponse.data;
+        const { signature, timestamp, folder, cloudName, apiKey } = sigData || {};
+
+        if (!signature || !timestamp || !cloudName || !apiKey) {
+          throw new Error('Could not initialize Cloudinary upload signature.');
         }
 
-        const config = {
-          headers: { 'Content-Type': 'multipart/form-data' },
-          onUploadProgress: (progressEvent) => {
-            if (progressEvent.total) {
-              const pct = Math.round(
-                (progressEvent.loaded * 100) / progressEvent.total
-              );
-              setUploadProgress(pct);
-            }
-          },
-        };
+        // 2. Upload the video file directly from browser -> Cloudinary
+        const cloudFormData = new FormData();
+        cloudFormData.append('file', videoFile);
+        cloudFormData.append('api_key', apiKey);
+        cloudFormData.append('timestamp', String(timestamp));
+        cloudFormData.append('signature', signature);
+        cloudFormData.append('folder', folder);
 
-        response = isEditing
-          ? await api.put(`/exercises/${exercise._id}`, formData, config)
-          : await api.post('/exercises', formData, config);
+        const cloudResponse = await axios.post(
+          `https://api.cloudinary.com/v1_1/${cloudName}/video/upload`,
+          cloudFormData,
+          {
+            timeout: VIDEO_UPLOAD_TIMEOUT_MS,
+            onUploadProgress: (progressEvent) => {
+              if (progressEvent.total) {
+                const pct = Math.round(
+                  (progressEvent.loaded * 100) / progressEvent.total
+                );
+                setUploadProgress(pct);
+              }
+            },
+          }
+        );
+
+        finalVideoUrl = cloudResponse.data?.secure_url || '';
+        finalVideoPublicId = cloudResponse.data?.public_id || null;
+
+        if (!finalVideoUrl) {
+          throw new Error('Cloudinary did not return a video URL.');
+        }
+      } else if (videoType === 'youtube') {
+        finalVideoUrl = videoUrl.trim();
+        finalVideoPublicId = null;
+      } else if (videoType === 'cloudinary') {
+        finalVideoUrl = exercise?.videoUrl || '';
+        finalVideoPublicId = exercise?.videoPublicId || null;
       } else {
-        const payload = {
-          name: trimmedName,
-          muscleGroup,
-          videoType,
-          videoUrl:
-            videoType === 'youtube'
-              ? videoUrl.trim()
-              : videoType === 'cloudinary'
-              ? exercise?.videoUrl || ''
-              : '',
-          defaultRestSeconds: parsedRest,
-        };
-
-        response = isEditing
-          ? await api.put(`/exercises/${exercise._id}`, payload)
-          : await api.post('/exercises', payload);
+        finalVideoUrl = '';
+        finalVideoPublicId = null;
       }
+
+      // 3. Send only lightweight JSON metadata to our backend API
+      const payload = {
+        name: trimmedName,
+        muscleGroup,
+        videoType,
+        videoUrl: finalVideoUrl,
+        videoPublicId: finalVideoPublicId,
+        defaultRestSeconds: parsedRest,
+      };
+
+      const response = isEditing
+        ? await api.put(`/exercises/${exercise._id}`, payload)
+        : await api.post('/exercises', payload);
 
       const savedExercise = response.data?.data ?? response.data;
       onSaved(savedExercise, isEditing);
       onClose();
     } catch (err) {
       const msg =
+        err.response?.data?.error?.message ||
         err.response?.data?.message ||
         err.response?.data?.error ||
+        err.data?.message ||
+        err.data?.error ||
+        err.message ||
         'Failed to save exercise. Please try again.';
       setError(msg);
     } finally {
@@ -349,7 +383,7 @@ export default function ExerciseModal({ isOpen, onClose, exercise, onSaved }) {
                   <span className="font-mono text-[10px] tabular-nums text-[#9CA3AF]">
                     {videoFile
                       ? `${(videoFile.size / (1024 * 1024)).toFixed(1)} MB`
-                      : 'MP4, MOV, WebM — auto-compressed on Cloudinary'}
+                      : 'MP4, MOV, WebM — uploaded directly to Cloudinary'}
                   </span>
                 </button>
               </div>
@@ -408,7 +442,7 @@ export default function ExerciseModal({ isOpen, onClose, exercise, onSaved }) {
                   <Loader2 className="w-3.5 h-3.5 animate-spin text-pxs-accent" />
                   {uploadProgress < 100
                     ? 'Uploading video...'
-                    : 'Processing on Cloudinary...'}
+                    : 'Saving to library...'}
                 </span>
                 <span className="font-mono text-[11px] font-semibold tabular-nums text-pxs-accent">
                   {uploadProgress}%

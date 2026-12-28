@@ -7,8 +7,11 @@ const notFound = (req, res, next) => {
 };
 
 const errorHandler = (err, req, res, next) => {
-  let statusCode = err.statusCode || (res.statusCode !== 200 ? res.statusCode : 500);
-  let message = err.message || 'Internal Server Error';
+  let statusCode =
+    err.statusCode ||
+    err.http_code ||
+    (res.statusCode !== 200 ? res.statusCode : 500);
+  let message = err.message || err.error?.message || 'Internal Server Error';
 
   if (err instanceof multer.MulterError) {
     statusCode = 400;
@@ -33,6 +36,10 @@ const errorHandler = (err, req, res, next) => {
     statusCode = 409;
     const duplicateField = Object.keys(err.keyValue || {}).join(', ');
     message = `Duplicate value for field: ${duplicateField}`;
+  }
+
+  if (statusCode >= 500) {
+    console.error(`[API Error] ${req.method} ${req.originalUrl}:`, err);
   }
 
   res.status(statusCode).json({

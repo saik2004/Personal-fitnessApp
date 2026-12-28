@@ -18,16 +18,16 @@ const uploadVideoBuffer = (fileBuffer, originalName = 'exercise-video') => {
         resource_type: 'video',
         folder: 'fitness-pwa/exercises',
         public_id: `${cleanName}_${Date.now()}`,
-        transformation: [
-          { quality: 'auto:good', fetch_format: 'mp4' },
-        ],
+        timeout: 300000,
+        eager: [{ quality: 'auto:good', format: 'mp4' }],
+        eager_async: true,
       },
       (error, result) => {
         if (error) {
           return reject(error);
         }
         return resolve({
-          videoUrl: result.secure_url,
+          videoUrl: result.eager?.[0]?.secure_url || result.secure_url,
           videoPublicId: result.public_id,
         });
       }

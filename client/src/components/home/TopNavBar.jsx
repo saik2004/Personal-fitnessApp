@@ -33,7 +33,7 @@ export default function TopNavBar({ activeSplitName, todayCompleted }) {
 
           {/* Right Actions */}
           <div className="flex items-center gap-2">
-            <button
+            {/* <button
               type="button"
               onClick={() => setIsDark((prev) => !prev)}
               aria-label="Toggle theme"
@@ -45,7 +45,7 @@ export default function TopNavBar({ activeSplitName, todayCompleted }) {
               ) : (
                 <Sun className="w-4 h-4 text-[#F59E0B]" />
               )}
-            </button>
+            </button> */}
 
             <button
               type="button"

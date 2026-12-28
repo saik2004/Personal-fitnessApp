@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const uploadVideo = require('../middleware/uploadVideo');
 const {
+  getCloudinarySignature,
   getExercises,
   getExerciseById,
   createExercise,
@@ -12,6 +13,7 @@ const {
 } = require('../controllers/exerciseController');
 
 router.get('/', getExercises);
+router.get('/cloudinary-signature', getCloudinarySignature);
 router.get('/:id', getExerciseById);
 router.post('/', uploadVideo.single('video'), createExercise);
 router.post('/:id/video', uploadVideo.single('video'), uploadExerciseVideo);

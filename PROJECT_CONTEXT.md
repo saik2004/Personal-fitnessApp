@@ -84,11 +84,13 @@
 # PXS Fitness PWA — Phase 6.5 ("Telemetry Dark") Handoff
 
 ## 1. Tech Stack & Project Guardrails
+
 - **App:** PXS (Personal mobile-first fitness PWA)
 - **Stack:** React, Vite, JavaScript (ES Modules), Tailwind CSS v3, Zustand (`useAppStore`, `useWorkoutStore`, `useTimerStore`), Lucide React, Node.js/Express (CommonJS), MongoDB/Mongoose, Cloudinary.
 - **Workflow Rule:** One file at a time. Preserve 100% of existing state, API calls, and business logic unless an explicit UI/UX enhancement is requested. Use targeted line replacements for small tweaks instead of full rewrites.
 
 ## 2. "Telemetry Dark" Design System (Locked)
+
 - **Canvas:** OLED `#060608` with sticky blurred headers (`bg-[#060608]/85 backdrop-blur-md border-b border-[#22252F]`) and bottom-dock clearance (`pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]`).
 - **Surfaces:** Charcoal gradient cards (`bg-gradient-to-b from-[#1A1C22] to-[#13141A]` / `#121318`, `border-[#282B36]`, `pxs-sheen`), recessed inner wells (`#0F1015`, `border-[#232632]`).
 - **Typography:** `Inter` for bold/extrabold headings (`tracking-tight`), `JetBrains Mono` (`font-mono tabular-nums`) for all metrics, dates, counts, and axis labels.
@@ -100,22 +102,32 @@
   - High-contrast, zero wasted space, no clumsy stacked boxes.
 
 ## 3. Completed in This Session
+
 ### #6 History (Complete)
+
 - `client/src/components/history/HistoryCalendar.jsx` — Full-width `h-10` Mon–Sun grid, monthly logged-days pill (`{n}d`), unique amber Today tile with corner dot, emerald logged workout bars, solid `pxs-accent` selected tile.
 - `client/src/components/history/WorkoutDayCard.jsx` — Charcoal depth card, top row date/time only, compact `9px` mesocycle pill moved inline next to split name, recessed `#0F1015` Level 2 exercise manifest with `01/02` mono serials.
 - `client/src/components/history/ExerciseDetailModal.jsx` — Top muscle-color telemetry rail + dot-matrix spread, recessed `#0F1015` sets table (view & edit), left-bordered non-italic note display, confirmed delete box.
 - `client/src/pages/History.jsx` — OLED `#060608` canvas, sticky header, Weight Log (sky) & Cardio Log (emerald) shortcut cards, 14-day feed + archived date lookup states.
 
-### #7 Weight & Cardio Logs (Complete)
-- `client/src/components/weight/WeightLogView.jsx` — Sky telemetry rail, Quick Weigh-In card, custom `WeightDatePickerModal` popup for both quick-log and inline edit, mono weigh-in history with goal-aware delta colors.
-- `client/src/components/weight/WeightStatsView.jsx`:
-  - Lockable Goal Card with **4-row × 32-column glowing LED dot-matrix progress bar** (boosted Volt Lime `#A3E635` glow, auto-switches to Mint Emerald `#34D399` when reached) + glowing `KG LEFT` / `% done` hero readout.
-  - **Weekly Check-In (Mon → Mon)** card replacing the old rolling 7-day average: `<` `>` week switcher, net change formatted automatically in `g` (< 1 kg) or `kg` (≥ 1 kg), Start / End / highlighted Week Avg 3-column grid, and integrated bottom water-weight cue (`Droplets` icon).
-  - Time-scaled SVG Weight Trend chart in recessed `#0F1015` well with dotted emerald goal line and tap-to-inspect points.
-- `client/src/pages/WeightLog.jsx` — OLED canvas, sticky header with recessed `Log / Stats` segmented toggle, swipe-to-switch preserved.
-- `client/src/components/cardio/CardioLogView.jsx` — Emerald telemetry rail, emerald activity preset chips, custom `CardioDatePickerModal` popup for quick-log & inline edit, color-coded mono session pills (emerald min, sky km, amber steps).
-- `client/src/components/cardio/CardioStatsView.jsx` — 30-day KPI strip, Mon–Sun emerald gradient bar chart with Today highlight, 30-day segmented activity mix, and weekly aggregated trend line (`Weekly Min` / `Distance & Pace`, `1M | 3M | All`).
-- `client/src/pages/Cardio.jsx` — OLED canvas, sticky header with recessed `Log / Stats` segmented toggle, swipe-to-switch preserved.
+## 7. Handoff Log
 
-## 4. Next Up
-Continue Phase 6.5 Telemetry Dark refactoring on the remaining pages/components (e.g., Exercises, Splits, Settings/Modals) or proceed to Phase 7 polish. Wait for me to paste the next file.
+- **Current Status:** Phases 0–6.6 are 100% complete, tested, and bug-free across `/server` and `/client/src`. Ready for **Phase 7 (PWA Setup & Production Deployment)**.
+- **App Identity & Stack Updates:**
+  - **App Name:** **PXS** (custom 3-path inline SVG `PxsLogo.jsx` with `variant="accent"` and `variant="plain"`).
+  - **CSS Engine:** **Tailwind CSS v4** (`@import "tailwindcss";` + `@theme inline` in `client/src/index.css` — no `tailwind.config.js`).
+  - **Design System ("Telemetry Dark"):** OLED `#060608` canvas, `#0F1014` / `#13141A` gradient cards, `#0F1015` recessed wells, `#22252F` hairline borders, `.pxs-sheen`, `Inter` + `JetBrains Mono` (`tabular-nums`), and 1-line `--pxs-accent` toggle (`#2F81F7` PXS Cobalt / `#F43F5E` Kinetic Crimson). Custom Telemetry Dark date-picker modals replace native `<input type="date">` across Journey, Weight, and Cardio.
+  - **Database & Media:** Connected to **MongoDB Atlas** (`Cluster0`, AWS Mumbai `ap-south-1`) and **Cloudinary** (verified locally).
+- **Completed Phases:**
+  - **Phases 0–6.3:** Base Setup, Backend APIs, Frontend Shell & Zustand Stores (`useAppStore`, `useWorkoutStore`, `useTimerStore`), Exercise Library & Split Templates, Home Dashboard, Active Workout & Global Rest Timer, History (3-level drill-down), Weight Log & Cardio Pages, Mesocycle/RIR Engine & Journey Dual-Week Tracker, and Surgical Bug Bash (Hero Card day-switch sync, mid-session exercise delete, Weight Goal persistence).
+  - **Phase 6.5 (UI Crystallization):** Full "Telemetry Dark" refactor across Core Chrome, Home, Active Workout, History, Weight Log (4×32 Volt Lime LED goal bar + Mon→Mon Weekly Check-In), and Cardio analytics.
+  - **Phase 6.6 (Previous Sessions & Cloudinary Polish):**
+    - Upgraded `ExerciseCard.jsx` and workout history query to show up to the **last 3 completed sessions** (excluding today, ordered chronologically top-to-bottom with the latest session highlighted at the bottom), immutable `mesocycleSnapshot` labels (`W# · RIR` / `Deload` / legacy date), compact `reps - weight` format, and optional session notes.
+    - Fixed `/api/exercises` multipart video uploads across `ExerciseModal.jsx`, `ExerciseLibrary.jsx`, `axios.js`, and `server/middleware/errorHandler.js`.
+    - Added `<AppLoader />` buffering overlay and `f_auto,q_auto` Cloudinary URL transformation to `VideoPopup.jsx` while preserving `9:16` / `16:9` aspect ratios and controls.
+- **Next Phase:** **Phase 7 — PWA Setup & 100% Vercel Deployment (Option A — Mumbai `bom1`)**
+  1. Convert exercise video uploads to **Direct Signed Browser-to-Cloudinary Uploads** (`GET /api/exercises/cloudinary-signature`) to bypass Vercel's 4.5 MB serverless payload limit.
+  2. Make `/server` serverless-safe (Mongoose connection caching in `db.js`, `GET /api/health`, dynamic CORS, `server/vercel.json` pinned to `"regions": ["bom1"]`).
+  3. Wire `VITE_API_URL` in `client/src/api/axios.js` and SPA rewrites in `client/vercel.json`.
+  4. Configure `vite-plugin-pwa` manifest, service worker, and PXS icons (`192×192`, `512×512`, `apple-touch-icon`).
+  5. Deploy `/server` and `/client` as separate Vercel projects and run mobile install + gym-floor smoke test.
